@@ -1,0 +1,12 @@
+[Unit]
+Description=Glassy System Monitor journal snapshot and retention
+
+[Timer]
+# Check retention every minute; create a new file only at a 10-minute boundary.
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Persistent=false
+Unit=glassy-journal.service
+
+[Install]
+WantedBy=timers.target
