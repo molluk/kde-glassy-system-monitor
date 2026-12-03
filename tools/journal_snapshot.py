@@ -6,6 +6,7 @@ import fcntl
 import os
 from pathlib import Path
 import re
+import select
 import stat
 import subprocess
 import tempfile
@@ -15,6 +16,7 @@ INTERVAL = 600
 RETENTION = 1800
 MAX_BYTES = 64 * 1024 * 1024
 NAME = re.compile(r"^journal-\d{8}T\d{6}Z--\d{8}T\d{6}Z\.log$")
+TEMP_NAME = re.compile(r"^\.snapshot-[a-z0-9_]{8}$")
 
 
 def state_dir():
@@ -45,7 +47,7 @@ def private_dir(path):
 
 def prune(path, now):
     for item in path.iterdir():
-        if not NAME.fullmatch(item.name):
+        if not (NAME.fullmatch(item.name) or TEMP_NAME.fullmatch(item.name)):
             continue
         try:
             info = item.lstat()
@@ -77,8 +79,12 @@ def capture(path, start, end, max_bytes=MAX_BYTES):
             written = 0
             truncated = False
             try:
+                deadline = time.monotonic() + 60
                 while True:
-                    chunk = proc.stdout.read(65536)
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0 or not select.select([proc.stdout], [], [], remaining)[0]:
+                        raise TimeoutError("journalctl snapshot timed out")
+                    chunk = os.read(proc.stdout.fileno(), 65536)
                     if not chunk:
                         break
                     room = max_bytes - written

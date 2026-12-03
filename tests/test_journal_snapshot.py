@@ -47,6 +47,25 @@ class JournalSnapshotTest(unittest.TestCase):
             self.assertEqual(files[0].stat().st_mode & 0o777, 0o600)
             self.assertEqual(path.stat().st_mode & 0o777, 0o700)
 
+    def test_truncation_is_explicit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            with patch.object(J, "command", return_value=["/bin/sh", "-c", "printf 'abcdefghij'"]):
+                self.assertTrue(J.run(path, 1259, max_bytes=4))
+            result = next(path.glob("*.log")).read_text()
+            self.assertIn("abcd", result)
+            self.assertIn("TRUNCATED", result)
+            self.assertNotIn("efghij", result)
+
+    def test_old_interrupted_temp_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            old = path / ".snapshot-abcdefgh"
+            old.write_text("partial")
+            os.utime(old, (100, 100))
+            J.prune(path, 1900)
+            self.assertFalse(old.exists())
+
     def test_error_does_not_publish(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)

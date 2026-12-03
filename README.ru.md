@@ -83,6 +83,8 @@ kpackagetool6 -t Plasma/Applet -i package
 
 ## Документация
 
+В экспериментальной ветке: [план расширенной диагностики](docs/advanced-diagnostics-roadmap.md) и [локальные снимки журнала](docs/ru/journal-snapshots.md).
+
 - [Установка и зависимости](docs/ru/installation.md)
 - [Возможности](docs/ru/features.md)
 - [Сетевое окно](docs/ru/network.md)

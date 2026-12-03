@@ -3,7 +3,7 @@
 set -eu
 src=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 bin="$HOME/.local/lib/glassy-system-monitor"
-units="$HOME/.config/systemd/user"
+units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 if [ "$#" -ne 1 ]; then
     echo "Usage: sh tools/journal_service.sh install|disable|status|uninstall" >&2
     exit 2
@@ -27,7 +27,8 @@ case "$1" in
         systemctl --user stop glassy-journal.service
         ;;
     status)
-        systemctl --user status glassy-journal.timer glassy-journal.service --no-pager
+        systemctl --user status glassy-journal.timer --no-pager
+        systemctl --user show glassy-journal.service -p Result -p ExecMainStatus
         ;;
     uninstall)
         systemctl --user disable --now glassy-journal.timer
