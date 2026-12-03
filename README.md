@@ -4,6 +4,10 @@
 
 <h1 align="center">Glassy System Monitor</h1>
 
+[English](README.md) · [Русский](README.ru.md)
+
+This fork of [Muddyblack/glassy-system-monitor](https://github.com/Muddyblack/kde-glassy-system-monitor) retains the original authorship and GPL-3.0-or-later license. It adds per-widget Russian/English settings and independently configurable CPU thread usage, GPU temperature and fan readings.
+
 <p align="center">
   <a href="https://muddyblack.github.io/kde-glassy-system-monitor/">
     <img src="https://img.shields.io/badge/Interactive_Studio-Try_Online-success?style=for-the-badge" alt="Try the studio online" />
