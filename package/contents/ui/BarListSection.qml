@@ -6,6 +6,7 @@ import "Sections.js" as Sections
 // `model` comes from SectionModels (shared with the website).
 ColumnLayout {
     id: section
+    function localized(s) { return Sections.translated(cfg, s); }
 
     required property var monitor
     required property var cfg
@@ -121,7 +122,7 @@ ColumnLayout {
                 font.family: section.monitor.fontFamily
                 Layout.preferredWidth: Math.max(44, implicitWidth)
                 horizontalAlignment: Text.AlignRight
-                text: row.armed ? "end?" : row.modelData.value
+                text: row.armed ? section.localized("end?") : row.modelData.value
                 color: row.armed ? "#ff5555" : section.numbers || row.tint
                 font.pixelSize: Math.round(11 * section.monitor.textScale)
                 font.bold: true

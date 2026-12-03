@@ -69,7 +69,7 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: picker.fieldItems.length > 0 ? picker.fieldItems.length + " system fields" : "No system fields detected yet"
+            text: picker.fieldItems.length > 0 ? picker.fieldItems.length + picker.studio.localized(" system fields") : picker.studio.localized("No system fields detected yet")
             color: Theme.muted
             font.family: Theme.fontFamily
             font.pixelSize: 11
@@ -78,21 +78,21 @@ ColumnLayout {
 
         StudioButton {
             visible: (studio.draft.osFieldRules || []).length > 0
-            text: "Reset order"
+            text: picker.studio.localized("Reset order")
             compact: true
             onClicked: picker.resetOrder()
         }
 
         StudioButton {
             visible: picker.fieldItems.length > 0
-            text: "All"
+            text: picker.studio.localized("All")
             compact: true
             onClicked: picker.setAll(true)
         }
 
         StudioButton {
             visible: picker.fieldItems.length > 0
-            text: "None"
+            text: picker.studio.localized("None")
             compact: true
             onClicked: picker.setAll(false)
         }
@@ -143,7 +143,7 @@ ColumnLayout {
 
                     Text {
                         Layout.fillWidth: true
-                        text: itemCard.modelData.present ? itemCard.modelData.sample : "(not currently available)"
+                        text: itemCard.modelData.present ? itemCard.modelData.sample : picker.studio.localized("(not currently available)")
                         color: Theme.muted
                         font.family: Theme.fontFamily
                         font.pixelSize: 11

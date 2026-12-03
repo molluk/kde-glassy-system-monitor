@@ -166,7 +166,7 @@ Column {
                 }
                 Text {
                     visible: Sections.panelIds(list.studio.draft).indexOf(row.modelData) !== -1
-                    text: "Shown in panels"
+                    text: list.studio.localized("Shown in panels")
                     color: Theme.dim
                     font.family: Theme.fontFamily
                     font.pixelSize: 10
@@ -184,8 +184,8 @@ Column {
                     visible: list.gridded
                     compact: true
                     primary: list.spans.indexOf(row.modelData) !== -1
-                    text: "Full width"
-                    tooltip: "Give this section a row of its own"
+                    text: list.studio.localized("Full width")
+                    tooltip: list.studio.localized("Give this section a row of its own")
                     areaName: "sectionSpan_" + row.modelData
                     onClicked: list.toggleSpan(row.modelData)
                 }

@@ -4,6 +4,7 @@ import "Sections.js" as Sections
 
 ColumnLayout {
     id: section
+    function localized(s) { return Sections.translated(cfg, s); }
 
     required property var monitor
     required property var cfg
@@ -78,7 +79,7 @@ ColumnLayout {
             Text {
                 font.family: section.monitor.fontFamily
                 Layout.fillWidth: true
-                text: section._fetch ? section.monitor.osFetchTool : section.monitor.osHostname + (section.monitor.remoteHost ? " · over SSH" : "")
+                text: section._fetch ? section.monitor.osFetchTool : section.monitor.osHostname + (section.monitor.remoteHost ? section.localized(" · over SSH") : "")
                 color: Qt.rgba(section.ink.r, section.ink.g, section.ink.b, 0.40)
                 font.pixelSize: Math.round(9 * section.monitor.textScale)
                 elide: Text.ElideRight

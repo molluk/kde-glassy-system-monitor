@@ -8,6 +8,7 @@ import "Sections.js" as Sections
 // where-the-power-goes) or a compact "grid" (CPU, GPU).
 ColumnLayout {
     id: readings
+    function localized(s) { return Sections.translated(cfg, s); }
     required property var monitor
     required property var cfg
     required property string targetSection
@@ -130,7 +131,7 @@ ColumnLayout {
                 Text {
                     font.family: readings.monitor.fontFamily
                     visible: row.sensor.value > 0
-                    text: "max " + (row.sensor.value || 0).toFixed(0) + "°C"
+                    text: readings.localized("max ") + (row.sensor.value || 0).toFixed(0) + "°C"
                     color: Sensors.tint({
                         type: "temp",
                         value: row.sensor.value,

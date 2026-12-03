@@ -233,7 +233,7 @@ Rectangle {
         spacing: 8
         Chip {
             ChipLabel {
-                text: "WALLPAPER"
+                text: pane.studio.localized("WALLPAPER")
             }
             Repeater {
                 model: Catalog.StudioCatalog.wallpapers
@@ -245,7 +245,7 @@ Rectangle {
                     width: 30
                     height: 20
                     Controls.ToolTip.visible: wallpaperArea.containsMouse
-                    Controls.ToolTip.text: modelData.label
+                    Controls.ToolTip.text: pane.studio.localized(modelData.label)
                     Controls.ToolTip.delay: 400
                     Backdrop {
                         anchors.fill: parent
@@ -273,7 +273,7 @@ Rectangle {
         }
         Chip {
             ChipLabel {
-                text: "DATA"
+                text: pane.studio.localized("DATA")
             }
             Repeater {
                 model: [[true, "Live"], [false, "Demo"]]
@@ -281,7 +281,7 @@ Rectangle {
                     required property var modelData
                     objectName: "previewData_" + (modelData[0] ? "live" : "demo")
                     visible: !modelData[0] || !!pane.studio.liveMonitor
-                    label: modelData[1]
+                    label: pane.studio.localized(modelData[1])
                     pressed: pane.live === modelData[0]
                     onClicked: pane.live = modelData[0]
                 }
@@ -289,13 +289,13 @@ Rectangle {
         }
         Chip {
             ChipLabel {
-                text: "SHOW AS"
+                text: pane.studio.localized("SHOW AS")
             }
             Repeater {
                 model: [["widget", "Desktop widget"], ["panel", "Panel"]]
                 ChipButton {
                     required property var modelData
-                    label: modelData[1]
+                    label: pane.studio.localized(modelData[1])
                     pressed: pane.form === modelData[0]
                     onClicked: pane.form = modelData[0]
                 }
@@ -316,7 +316,7 @@ Rectangle {
                 model: [["1", "1×"], ["2", "2×"], ["fit", "Fit"]]
                 ChipButton {
                     required property var modelData
-                    label: modelData[1]
+                    label: pane.studio.localized(modelData[1])
                     pressed: pane.zoom === modelData[0]
                     onClicked: pane.zoom = modelData[0]
                 }
@@ -332,7 +332,7 @@ Rectangle {
             Text {
                 id: sizeInfo
                 anchors.centerIn: parent
-                text: (pane.live ? "live" : "demo") + (pane.form === "panel" ? (pane.cardPinned ? " · card pinned, click the pill to close" : " · hover the pill for the card") : " · " + Math.round(pane.cardWidth) + " × " + Math.round(pane.cardHeight) + " px")
+                text: (pane.live ? pane.studio.localized("live") : pane.studio.localized("demo")) + (pane.form === "panel" ? (pane.cardPinned ? pane.studio.localized(" · card pinned, click the pill to close") : pane.studio.localized(" · hover the pill for the card")) : " · " + Math.round(pane.cardWidth) + " × " + Math.round(pane.cardHeight) + " px")
                 color: "#b0e6ebe3"
                 font.family: "monospace"
                 font.pixelSize: 10

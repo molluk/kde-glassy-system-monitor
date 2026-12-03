@@ -8,6 +8,7 @@ import "SectionModels.js" as SectionModels
 // Plasma, Hyprland and the settings preview all show this same item.
 Item {
     id: view
+    function localized(s) { return Sections.translated(cfg, s); }
 
     required property var monitor
     required property var cfg
@@ -556,7 +557,7 @@ Item {
         Text {
             id: freely
             anchors.centerIn: parent
-            text: "Arrange sections freely"
+            text: view.localized("Arrange sections freely")
             color: "white"
             font.pixelSize: 12
             font.bold: true
@@ -584,7 +585,7 @@ Item {
         Text {
             id: doneText
             anchors.centerIn: parent
-            text: "Done"
+            text: view.localized("Done")
             color: "white"
             font.pixelSize: 12
             font.bold: true

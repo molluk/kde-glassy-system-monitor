@@ -67,8 +67,8 @@ Column {
             id: defaultsButton
             compact: true
             anchors.verticalCenter: parent.verticalCenter
-            text: "Defaults"
-            tooltip: "Follow the automatic choice again"
+            text: picker.studio.localized("Defaults")
+            tooltip: picker.studio.localized("Follow the automatic choice again")
             enabled: !picker.automatic
             onClicked: picker.choose(null)
         }
@@ -76,14 +76,14 @@ Column {
             id: clearButton
             compact: true
             anchors.verticalCenter: parent.verticalCenter
-            text: "Clear"
+            text: picker.studio.localized("Clear")
             enabled: picker.selected.length > 0
             onClicked: picker.choose([])
         }
     }
     Text {
         width: parent.width
-        text: (picker.automatic ? "Automatic choice" : picker.selected.length + " chosen") + " · double-click a name or use the pencil to rename it everywhere it shows"
+        text: (picker.automatic ? picker.studio.localized("Automatic choice") : picker.selected.length + picker.studio.localized(" chosen")) + picker.studio.localized(" · double-click a name or use the pencil to rename it everywhere it shows")
         color: Theme.dim
         font.family: Theme.fontFamily
         font.pixelSize: 11
@@ -215,7 +215,7 @@ Column {
     Text {
         width: parent.width
         visible: picker.groups.length === 0
-        text: picker.query ? "No reading matches “" + filter.text + "”." : "Waiting for sensors. Temperatures and fans need lm-sensors (sensors -j); CPU power needs readable RAPL counters or a CPU power sensor."
+        text: picker.query ? picker.studio.localized("No reading matches “") + filter.text + "”." : picker.studio.localized("Waiting for sensors. Temperatures and fans need lm-sensors (sensors -j); CPU power needs readable RAPL counters or a CPU power sensor.")
         color: Theme.muted
         font.family: Theme.fontFamily
         font.pixelSize: 11
@@ -281,7 +281,7 @@ Column {
                 anchors.leftMargin: 6
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: line.sensor.missing ? "not detected" : line.sensor.label
+                text: line.sensor.missing ? picker.studio.localized("not detected") : line.sensor.label
                 textFormat: Text.PlainText
                 color: Theme.dim
                 font.family: Theme.fontFamily
@@ -316,7 +316,7 @@ Column {
             anchors.right: value.left
             anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            text: line.members.length + " cores " + (line.membersOpen ? "▴" : "▾")
+            text: line.members.length + picker.studio.localized(" cores ") + (line.membersOpen ? "▴" : "▾")
             color: coresArea.containsMouse ? Theme.text : Theme.muted
             font.family: Theme.fontFamily
             font.pixelSize: 11
@@ -373,7 +373,7 @@ Column {
                 onClicked: picker.editing = line.editing ? "" : line.sensorId
             }
             Controls.ToolTip.visible: pencilArea.containsMouse
-            Controls.ToolTip.text: "Rename"
+            Controls.ToolTip.text: picker.studio.localized("Rename")
             Controls.ToolTip.delay: 500
         }
     }

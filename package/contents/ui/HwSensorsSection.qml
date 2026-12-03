@@ -6,6 +6,7 @@ import "SensorConfig.js" as Sensors
 
 ColumnLayout {
     id: section
+    function localized(s) { return Sections.translated(cfg, s); }
 
     required property var monitor
     required property var cfg
@@ -45,7 +46,7 @@ ColumnLayout {
         font.family: section.monitor.fontFamily
         visible: readings.count === 0
         Layout.fillWidth: true
-        text: section.monitor.hardwareSensors.length ? "No sensors chosen.\nPick them in the settings under Sections › Sensors." : "No sensor data.\nRun: sudo sensors-detect\nor install lm-sensors."
+        text: section.monitor.hardwareSensors.length ? section.localized("No sensors chosen.\nPick them in the settings under Sections › Sensors.") : section.localized("No sensor data.\nRun: sudo sensors-detect\nor install lm-sensors.")
         color: Qt.rgba(section.ink.r, section.ink.g, section.ink.b, 0.40)
         font.pixelSize: Math.round(11 * section.monitor.textScale)
         horizontalAlignment: Text.AlignHCenter

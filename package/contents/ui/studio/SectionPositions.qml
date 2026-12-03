@@ -12,7 +12,7 @@ Column {
 
     Text {
         width: parent.width
-        text: "Drag a section in the preview to move it; drag its right edge, bottom edge or corner to resize it. Positions are in pixels from the card's top-left corner and snap to 4 px. An empty H follows the content; a section never gets shorter than it needs."
+        text: editor.studio.localized("Drag a section in the preview to move it; drag its right edge, bottom edge or corner to resize it. Positions are in pixels from the card's top-left corner and snap to 4 px. An empty H follows the content; a section never gets shorter than it needs.")
         color: Theme.dim
         font.family: Theme.fontFamily
         font.pixelSize: 11
@@ -70,8 +70,8 @@ Column {
     }
     StudioButton {
         compact: true
-        text: "Start again from the grid"
-        tooltip: "Place every section where the automatic layout has it"
+        text: editor.studio.localized("Start again from the grid")
+        tooltip: editor.studio.localized("Place every section where the automatic layout has it")
         onClicked: editor.studio.regrid()
     }
 }

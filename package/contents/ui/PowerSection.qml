@@ -19,6 +19,7 @@ ColumnLayout {
     readonly property real preferredHeight: implicitHeight + 8
     readonly property real minimumHeight: preferredHeight
 
+    function localized(s) { return Sections.translated(cfg, s); }
     function inkAlpha(a) {
         return Qt.rgba(ink.r, ink.g, ink.b, a);
     }
@@ -43,14 +44,14 @@ ColumnLayout {
         const plugged = monitor.acOnline === 1;
         const left = fmtTime(monitor.batteryTimeRemainHours);
         if (s === "Discharging")
-            return left ? left + " left" : "On battery";
+            return left ? left + localized(" left") : localized("On battery");
         if (s === "Charging")
-            return left ? "Charging · full in " + left : "Charging";
+            return left ? localized("Charging · full in ") + left : localized("Charging");
         if (s === "Full")
-            return plugged ? "Full · plugged in" : "Full";
+            return plugged ? localized("Full · plugged in") : localized("Full");
         if (s === "Not charging")
-            return "Plugged in, not charging";
-        return plugged ? "Plugged in" : s;
+            return localized("Plugged in, not charging");
+        return plugged ? localized("Plugged in") : localized(s);
     }
 
     spacing: 6
@@ -124,7 +125,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 font.family: section.monitor.fontFamily
-                text: section.battery ? (section.monitor.batteryModel || "Battery") : "Measured draw"
+                text: section.battery ? (section.monitor.batteryModel || section.localized("Battery")) : section.localized("Measured draw")
                 color: section.ink
                 opacity: 0.85
                 font.pixelSize: Math.round(11 * section.monitor.textScale)
@@ -158,7 +159,7 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignRight
                 visible: section.battery && section.monitor.hasPowerSensors
                 font.family: section.monitor.fontFamily
-                text: Format.watts(section.monitor.powerLoadW) + " load"
+                text: Format.watts(section.monitor.powerLoadW) + section.localized(" load")
                 color: section.inkAlpha(0.5)
                 font.pixelSize: Math.round(9 * section.monitor.textScale)
             }
@@ -169,7 +170,7 @@ ColumnLayout {
         font.family: section.monitor.fontFamily
         visible: !section.battery && !section.monitor.hasPowerSensors
         Layout.fillWidth: true
-        text: "No battery or power sensors"
+        text: section.localized("No battery or power sensors")
         color: section.inkAlpha(0.3)
         font.pixelSize: Math.round(11 * section.monitor.textScale)
         horizontalAlignment: Text.AlignHCenter
@@ -211,7 +212,7 @@ ColumnLayout {
             model: section.tabs
             Seg {
                 required property var modelData
-                label: modelData[1]
+                label: section.localized(modelData[1])
                 on: section.tab === modelData[0]
                 onPicked: section.monitor.writeConfig("powerChart", modelData[0])
             }
@@ -250,7 +251,7 @@ ColumnLayout {
         spacing: 2
         Text {
             font.family: section.monitor.fontFamily
-            text: "Profile"
+            text: section.localized("Profile")
             color: section.inkAlpha(0.45)
             font.pixelSize: Math.round(10 * section.monitor.textScale)
             Layout.rightMargin: 4
@@ -259,7 +260,7 @@ ColumnLayout {
             model: section.profiles
             Seg {
                 required property var modelData
-                label: modelData.label
+                label: section.localized(modelData.label)
                 on: section.monitor.powerProfile === modelData.id
                 onPicked: section.monitor.setPowerProfile(modelData.id)
             }
@@ -305,20 +306,20 @@ ColumnLayout {
         rowSpacing: 3
         columnSpacing: 3
         Tile {
-            label: "Battery"
+            label: section.localized("Battery")
             value: section.monitor.batteryPercent + "%"
             tint: section.chargeColor
         }
         Tile {
-            label: "Status"
+            label: section.localized("Status")
             value: section.monitor.acOnline === 1 && section.monitor.batteryStatus !== "Charging" ? "Plugged in" : section.monitor.batteryStatus || "—"
         }
         Tile {
-            label: "Temperature"
+            label: section.localized("Temperature")
             value: section.monitor.batteryTempC > -100 ? section.monitor.batteryTempC.toFixed(0) + "°C" : "N/A"
         }
         Tile {
-            label: "Cycle count"
+            label: section.localized("Cycle count")
             value: section.monitor.batteryCycles >= 0 ? String(section.monitor.batteryCycles) : "—"
         }
     }
@@ -335,7 +336,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 font.family: section.monitor.fontFamily
-                text: "Battery health"
+                text: section.localized("Battery health")
                 color: section.inkAlpha(0.55)
                 font.pixelSize: Math.round(10 * section.monitor.textScale)
             }
@@ -417,13 +418,13 @@ ColumnLayout {
 
     PressureRow {
         visible: section.cfg.powerShowPressure !== false
-        label: "CPU pressure"
+        label: section.localized("CPU pressure")
         value: section.monitor.cpuPressureAvg10
         barColor: "#ff6644"
     }
     PressureRow {
         visible: section.cfg.powerShowPressure !== false
-        label: "Memory pressure"
+        label: section.localized("Memory pressure")
         value: section.monitor.memPressureAvg10
         barColor: "#aa66ff"
     }
