@@ -3,7 +3,7 @@ Description=Glassy System Monitor journal snapshot
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 %h/.local/lib/glassy-system-monitor/journal_snapshot.py
+ExecStart=/usr/bin/python3 %h/.local/lib/glassy-system-monitor/journal_snapshot.py --managed
 UMask=0077
 Nice=10
 NoNewPrivileges=true

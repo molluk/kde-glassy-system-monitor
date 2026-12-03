@@ -111,11 +111,14 @@ pack: ## build .plasmoid archive
 	@if command -v nix >/dev/null 2>&1 && [ -f flake.nix ]; then \
 	  nix run .#pack; \
 	else \
-	  ver=$$(grep -oE '"Version":[[:space:]]*"[^"]+"' package/metadata.json | head -1 | sed -E 's/.*"([^"]+)"$$/\1/'); \
+	  set -e; \
+	  command -v zip >/dev/null || { echo "zip is required to build the plasmoid" >&2; exit 1; }; \
+	  ver=$(grep -oE '"Version":[[:space:]]*"[^"]+"' package/metadata.json | head -1 | sed -E 's/.*"([^"]+)"$$/\1/'); \
 	  name=$$(basename "$$PWD"); \
 	  out="$$PWD/$$name-$$ver.plasmoid"; \
 	  rm -f "$$out"; \
-	  (cd package && zip -r "$$out" . -x '*.swp' '*~'); \
+	  (cd package && zip -r "$out" . -x '*.swp' '*~') || { rm -f "$out"; exit 1; }; \
+	  test -s "$out"; \
 	  echo "wrote $$out"; \
 	fi
 

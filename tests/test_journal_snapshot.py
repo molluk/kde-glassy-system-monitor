@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-SPEC = importlib.util.spec_from_file_location("journal_snapshot", Path(__file__).resolve().parents[1] / "tools/journal_snapshot.py")
+SPEC = importlib.util.spec_from_file_location("journal_snapshot", Path(__file__).resolve().parents[1] / "package/contents/scripts/journal_snapshot.py")
 J = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(J)
 
@@ -65,6 +65,25 @@ class JournalSnapshotTest(unittest.TestCase):
             os.utime(old, (100, 100))
             J.prune(path, 1900)
             self.assertFalse(old.exists())
+
+    def test_managed_collection_and_cleanup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            old = path / J.filename(0, 600)
+            old.write_text("old")
+            os.utime(old, (100, 100))
+            with patch.object(J, "capture", return_value=True) as capture:
+                self.assertFalse(J.run(path, 1900, managed=True))
+                self.assertFalse(old.exists())
+                capture.assert_not_called()
+                J.set_enabled(path, True)
+                self.assertTrue(J.enabled(path))
+                self.assertTrue(J.run(path, 1900, managed=True))
+                capture.assert_called_once()
+                J.set_enabled(path, False)
+                self.assertFalse(J.enabled(path))
+                self.assertFalse(J.run(path, 2500, managed=True))
+                capture.assert_called_once()
 
     def test_error_does_not_publish(self):
         with tempfile.TemporaryDirectory() as tmp:
