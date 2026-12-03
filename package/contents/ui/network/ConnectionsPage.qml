@@ -132,7 +132,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         horizontalAlignment: ["bytes", "rate", "since", "rtt"].indexOf(col.modelData.id) !== -1 ? Text.AlignRight : Text.AlignLeft
-                        text: col.modelData.label + (view.sortColumn === col.modelData.id ? (view.descending ? " ▾" : " ▴") : "")
+                        text: page.localized(col.modelData.label) + (view.sortColumn === col.modelData.id ? (view.descending ? " ▾" : " ▴") : "")
                         color: view.sortColumn === col.modelData.id ? view.theme.text : view.theme.muted
                         font.family: view.theme.fontFamily
                         font.pixelSize: 11
@@ -180,7 +180,7 @@ Item {
         Text {
             anchors.centerIn: parent
             visible: list.count === 0
-            text: page.filtering ? "No connection matches the filters" : "No connections"
+            text: page.filtering ? page.localized("No connection matches the filters") : page.localized("No connections")
             color: view.theme.dim
             font.family: view.theme.fontFamily
             font.pixelSize: 12

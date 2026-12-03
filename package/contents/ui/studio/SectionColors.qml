@@ -248,7 +248,7 @@ Column {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             compact: true
-            text: "Reset text and number colours"
+            text: grid.studio.localized("Reset text and number colours")
             onClicked: {
                 grid.open = "";
                 grid.studio.update({

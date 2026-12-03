@@ -1,3 +1,4 @@
+import "../Sections.js" as Sections
 import QtQuick
 import QtQuick.Controls.Basic as Controls
 
@@ -11,7 +12,7 @@ Controls.ComboBox {
 
     model: options
     currentIndex: Math.max(0, options.findIndex(o => String(o[0]) === String(value)))
-    displayText: options.length ? (options[currentIndex] || options[0])[1] : ""
+    displayText: options.length ? Sections.translated(control.theme, (options[currentIndex] || options[0])[1]) : ""
     implicitWidth: Math.max(130, Math.min(220, contentItem.implicitWidth + 36))
     implicitHeight: 28
     font.family: theme.fontFamily
@@ -48,7 +49,7 @@ Controls.ComboBox {
         height: 28
         highlighted: control.highlightedIndex === index
         contentItem: Text {
-            text: item.modelData[1]
+            text: Sections.translated(control.theme, item.modelData[1])
             color: item.index === control.currentIndex ? control.theme.brand : control.theme.text
             font: control.font
             elide: Text.ElideRight

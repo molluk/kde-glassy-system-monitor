@@ -123,6 +123,9 @@ var SECTIONS = [
     tab("presets", "Card styles", [
         { id: "cardStyles", type: "looks", cards: true, full: true, label: "", desc: "card styles material you accent glass neon edge aurora paper save import export own material" }
     ]),
+    tab("layout", "Language", [
+        { k: "interfaceLanguage", type: "select", label: "Interface language", desc: "Interface language for this widget. Changes are previewed immediately.", opts: [["en", "English"], ["ru", "Русский"]] }
+    ]),
     tab("layout", "Sections", [
         { id: "sections", type: "sections", full: true, label: "What the widget shows", desc: "Switch sections on, drag them into order by the grip, and give each chart section its own size and style. One widget shows them all; a panel pill shows the first, or the ones picked under Layout › In a panel." },
         { k: "density", type: "seg", label: "Spacing", desc: "Room around and between sections.", opts: [["compact", "Compact"], ["normal", "Normal"], ["roomy", "Roomy"]] },
@@ -290,7 +293,9 @@ var SECTIONS = [
     tab("cpu", "CPU", [
         title("cpuTitle", "CPU"),
         color("cpuColor", "Chart colour"),
-        { k: "showCpuCores", type: "switch", label: "Per-core lines", desc: "Every thread as a faint line with a readout grid. Click a core in the widget to hide it." },
+        { k: "showCpuHeatmap", type: "switch", label: "CPU heatmap", desc: "Show a compact colour-coded tile for every logical CPU." },
+        { k: "showCpuCoreUsage", type: "switch", label: "Per-core usage", desc: "Show the load percentage of every logical CPU, independently of chart lines." },
+        { k: "showCpuCores", type: "switch", label: "Per-core lines", desc: "Every thread as a faint chart line. Click a core in the readout grid to hide its line." },
         { k: "coreColorsStr", type: "text", label: "Core colours", desc: "Comma-separated, reused in order for more cores.", when: function (s) { return s.showCpuCores; } }
     ]),
     tab("memory", "Memory", [
@@ -332,6 +337,23 @@ var SECTIONS = [
     tab("gpu", "GPU", [
         title("gpuTitle", "GPU"),
         { k: "gpuDevice", type: "select", label: "Card", desc: "Automatic prefers a card that reports its load.", opts: "gpus" },
+        { k: "gpuChartShowTemperatureLine", type: "switch", label: "GPU temperature line", desc: "Overlay core temperature on the GPU load line or area chart." },
+        { k: "gpuChartShowVramTemperatureLine", type: "switch", label: "VRAM temperature line", desc: "Overlay memory temperature when the driver reports a sensor; unavailable samples leave gaps." },
+        { k: "gpuTemperatureLineColor", type: "color", label: "GPU temperature line colour", swatches: SWATCHES, when: function(s) { return s.gpuChartShowTemperatureLine; } },
+        { k: "gpuVramTemperatureLineColor", type: "color", label: "VRAM temperature line colour", swatches: SWATCHES, when: function(s) { return s.gpuChartShowVramTemperatureLine; } },
+        { k: "gpuTemperatureChartMax", type: "range", label: "Temperature chart maximum", desc: "Upper bound in degrees Celsius, independent of the 0–100% load scale.", min: 60, max: 150, step: 5, fmt: "celsius", when: function(s) { return s.gpuChartShowTemperatureLine || s.gpuChartShowVramTemperatureLine; } },
+        { k: "gpuShowTemperature", type: "switch", label: "GPU temperature", desc: "Temperature of the selected GPU when the driver reports it." },
+        { k: "gpuShowFans", type: "switch", label: "GPU fan speed", desc: "NVIDIA fan percentage or hardware fan RPM where available." },
+        { k: "gpuShowPowerLimit", type: "switch", label: "GPU power and limit", desc: "Show measured power and the current enforced power limit." },
+        { k: "gpuShowAllCards", type: "switch", label: "Monitor all GPUs", desc: "Keep the selected GPU as the main chart and show independent readings for other cards." },
+        { k: "gpuShowMemoryClock", type: "switch", label: "GPU memory clock", desc: "Show the reported memory clock in MHz, not the effective transfer rate." },
+        { k: "gpuShowExtraTemps", type: "switch", label: "GPU Hot Spot and VRAM temperatures", desc: "Show additional temperature sensors only when explicitly reported." },
+        { k: "gpuShowTempHistory", type: "switch", label: "GPU temperature history", desc: "Show a bounded temperature chart for each displayed GPU." },
+        { k: "gpuShowTempAlerts", type: "switch", label: "GPU temperature warnings", desc: "Highlight temperatures above the configured thresholds in the widget." },
+        { k: "gpuNotifyOverheat", type: "switch", label: "GPU desktop notifications", desc: "Notify on warning and critical temperature transitions using notify-send; no notifications from the preview.", when: function(s) { return s.gpuShowTempAlerts; } },
+        { k: "gpuTempWarn", type: "range", label: "GPU warning temperature", desc: "Warning threshold for the reported GPU core temperature.", min: 40, max: 110, step: 1, fmt: "celsius", when: function(s) { return s.gpuShowTempAlerts; } },
+        { k: "gpuTempCrit", type: "range", label: "GPU critical temperature", desc: "Critical threshold for the reported GPU core temperature.", min: 40, max: 110, step: 1, fmt: "celsius", when: function(s) { return s.gpuShowTempAlerts; } },
+        { k: "gpuShowPcie", type: "switch", label: "GPU PCIe link", desc: "Show current PCIe generation and lane width, where available." },
         { k: "gpuShowEngines", type: "switch", label: "VRAM and engines", desc: "Compute, decode and encode shares where the driver reports them." },
         color("gpuColor", "Chart colour")
     ]),
@@ -508,6 +530,10 @@ function rowValue(row, s) {
 function rowPatch(row, value, state) {
     if (row.set)
         return row.set(value, state);
+    if (row.k === "gpuTempWarn" && Number(value) > Number(state.gpuTempCrit || 85))
+        return { gpuTempWarn: value, gpuTempCrit: value };
+    if (row.k === "gpuTempCrit" && Number(value) < Number(state.gpuTempWarn || 75))
+        return { gpuTempCrit: value, gpuTempWarn: value };
     var patch = {};
     patch[row.k] = value;
     return patch;
@@ -523,7 +549,8 @@ function rowVisible(row, section, s, env, query) {
         return false;
     if (row.when && !row.when(s, env))
         return false;
-    return query === "" || searchText(row, section).indexOf(query) !== -1;
+    var translatedText = [row.label, row.desc, section.title].map(function (t) { return Sections.translated(s, t || ""); }).join(" ").toLowerCase();
+    return query === "" || searchText(row, section).indexOf(query) !== -1 || translatedText.indexOf(query) !== -1;
 }
 
 // Per-section chart styles, "memory:donut,cpu:line" ⇄ { memory: "donut" }.

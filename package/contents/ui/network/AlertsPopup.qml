@@ -32,7 +32,7 @@ Controls.Popup {
             Layout.fillWidth: true
             Text {
                 Layout.fillWidth: true
-                text: "Alerts"
+                text: page.localized("Alerts")
                 color: popup.theme.text
                 font.family: popup.theme.fontFamily
                 font.pixelSize: 14
@@ -40,7 +40,7 @@ Controls.Popup {
             }
             NetButton {
                 theme: popup.theme
-                text: "Settings…"
+                text: page.localized("Settings…")
                 onClicked: {
                     popup.close();
                     popup.page.openSettings();
@@ -49,7 +49,7 @@ Controls.Popup {
         }
         Text {
             visible: popup.page.service.alertLog.length === 0
-            text: "Nothing yet. New apps, ports opened to the network, a dropped VPN and reached limits show up here and as desktop notifications."
+            text: page.localized("Nothing yet. New apps, ports opened to the network, a dropped VPN and reached limits show up here and as desktop notifications.")
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: popup.theme.dim

@@ -4,6 +4,10 @@
 
 <h1 align="center">Glassy System Monitor</h1>
 
+[English](README.md) · [Русский](README.ru.md)
+
+This fork of [Muddyblack/glassy-system-monitor](https://github.com/Muddyblack/kde-glassy-system-monitor) retains the original authorship and GPL-3.0-or-later license. It adds per-widget Russian/English settings and independently configurable CPU thread usage, GPU temperature and fan readings.
+
 <p align="center">
   <a href="https://muddyblack.github.io/kde-glassy-system-monitor/">
     <img src="https://img.shields.io/badge/Interactive_Studio-Try_Online-success?style=for-the-badge" alt="Try the studio online" />
@@ -36,6 +40,10 @@ power, systemd services, containers and Kubernetes pods, system info and your ow
 the order and layout you want, for this machine or another one over SSH. Charts run on the GPU,
 and everything is set up in a studio with a live preview. Works on KDE Plasma 6 and on
 Hyprland through Quickshell.
+
+## Fork extensions
+
+GPU settings include measured power / enforced limit, all-card monitoring, memory clock, explicitly reported Hot Spot and VRAM temperatures, per-device temperature history, warning/critical thresholds, optional desktop notifications and current PCIe link generation/width. The CPU section has a separately configurable logical-CPU heatmap. The main GPU chart remains tied to the selected card; other cards have independent summaries. Unsupported metrics are shown as unavailable. See [Russian documentation](docs/ru/features.md).
 
 ## Looks
 

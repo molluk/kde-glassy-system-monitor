@@ -65,8 +65,8 @@ Flickable {
 
         NetCard {
             theme: view.theme
-            title: "Findings"
-            subtitle: page.net.connections.filter(c => !c.ended).length + " connections · " + page.net.listening.length + " listening sockets · " + Object.keys(view.watch.exes).length + " programs checked"
+            title: page.localized("Findings")
+            subtitle: page.net.connections.filter(c => !c.ended).length + page.localized(" connections · ") + page.net.listening.length + page.localized(" listening sockets · ") + Object.keys(view.watch.exes).length + page.localized(" programs checked")
             Layout.fillWidth: true
             ColumnLayout {
                 width: parent.width
@@ -77,7 +77,7 @@ Flickable {
                     Layout.fillWidth: true
                     Layout.topMargin: 6
                     Layout.bottomMargin: 6
-                    text: page.query ? "Nothing matches the search" : "✓ Nothing suspicious right now"
+                    text: page.query ? page.localized("Nothing matches the search") : page.localized("✓ Nothing suspicious right now")
                     color: page.query ? view.theme.dim : view.theme.ok
                     font.family: view.theme.fontFamily
                     font.pixelSize: 13
@@ -156,7 +156,7 @@ Flickable {
                             NetBadge {
                                 visible: row.ended
                                 theme: view.theme
-                                text: "ENDED"
+                                text: page.localized("ENDED")
                             }
                             Text {
                                 text: "⋯"
@@ -172,8 +172,8 @@ Flickable {
         // The opt-in part: public lists, matched on this machine.
         NetCard {
             theme: view.theme
-            title: "Blocklists"
-            subtitle: !view.watch.listsOn ? "off" : view.watch.downloading ? "downloading…" : view.watch.listsTime > 0 ? view.watch.entries.toLocaleString(Qt.locale(), "f", 0) + " entries · updated " + NetModel.duration(Math.max(page.now, Date.now()) - view.watch.listsTime) + " ago" : "none downloaded yet"
+            title: page.localized("Blocklists")
+            subtitle: !view.watch.listsOn ? page.localized("off") : view.watch.downloading ? page.localized("downloading…") : view.watch.listsTime > 0 ? view.watch.entries.toLocaleString(Qt.locale(), "f", 0) + page.localized(" entries · updated ") + NetModel.duration(Math.max(page.now, Date.now()) - view.watch.listsTime) + page.localized(" ago") : page.localized("none downloaded yet")
             Layout.fillWidth: true
             ColumnLayout {
                 width: parent.width
@@ -185,7 +185,7 @@ Flickable {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: view.watch.listsOn ? "Addresses and sites are checked against these lists on this machine. They are downloaded once a day while this is on; nothing about your connections is sent anywhere." : "Off: only the checks on this machine run, and Glassy downloads nothing. On, it fetches public lists of botnet servers, malware sites and hijacked networks (under 1 MB, once a day) from abuse.ch, Spamhaus, Emerging Threats and IPsum, and checks against them locally. Turning it off deletes them."
+                        text: view.watch.listsOn ? page.localized("Addresses and sites are checked against these lists on this machine. They are downloaded once a day while this is on; nothing about your connections is sent anywhere.") : page.localized("Off: only the checks on this machine run, and Glassy downloads nothing. On, it fetches public lists of botnet servers, malware sites and hijacked networks (under 1 MB, once a day) from abuse.ch, Spamhaus, Emerging Threats and IPsum, and checks against them locally. Turning it off deletes them.")
                         color: view.theme.muted
                         font.family: view.theme.fontFamily
                         font.pixelSize: 11
@@ -213,7 +213,7 @@ Flickable {
                             theme: view.theme
                             text: listRow.on ? "✓" : ""
                             checked: listRow.on
-                            tooltip: listRow.on ? "Stop using this list" : "Use this list"
+                            tooltip: listRow.on ? page.localized("Stop using this list") : page.localized("Use this list")
                             onClicked: view.watch.setList(listRow.modelData.id, !listRow.on)
                         }
                         Column {
@@ -225,7 +225,7 @@ Flickable {
                                 font.pixelSize: 12
                             }
                             Text {
-                                text: listRow.modelData.what + (listRow.entry ? " · " + listRow.entry.count.toLocaleString(Qt.locale(), "f", 0) + (listRow.entry.count === 1 ? " entry" : " entries") : listRow.on ? " · not downloaded yet" : "")
+                                text: listRow.modelData.what + (listRow.entry ? " · " + listRow.entry.count.toLocaleString(Qt.locale(), "f", 0) + (listRow.entry.count === 1 ? page.localized(" entry") : page.localized(" entries")) : listRow.on ? page.localized(" · not downloaded yet") : "")
                                 color: view.theme.dim
                                 font.family: view.theme.fontFamily
                                 font.pixelSize: 10
@@ -245,14 +245,14 @@ Flickable {
                     spacing: 12
                     NetButton {
                         theme: view.theme
-                        text: view.watch.downloading ? "Downloading…" : "Update now"
+                        text: view.watch.downloading ? page.localized("Downloading…") : page.localized("Update now")
                         enabled: !view.watch.downloading && !page.net.demo
                         onClicked: view.watch.download()
                     }
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: view.watch.error || "Into ~/.local/share/glassy-system-monitor/threats"
+                        text: view.watch.error || page.localized("Into ~/.local/share/glassy-system-monitor/threats")
                         color: view.watch.error ? view.theme.warn : view.theme.dim
                         font.family: view.theme.fontFamily
                         font.pixelSize: 10
@@ -264,7 +264,7 @@ Flickable {
         Text {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Hints, not verdicts: an address on a list can be shared hosting or passed on to someone new, and a program runs from a deleted file after every update until it restarts. Click a finding for whois, Wireshark, trust or ending the process. Trusted apps only show up when they are on a list."
+            text: page.localized("Hints, not verdicts: an address on a list can be shared hosting or passed on to someone new, and a program runs from a deleted file after every update until it restarts. Click a finding for whois, Wireshark, trust or ending the process. Trusted apps only show up when they are on a list.")
             color: view.theme.dim
             font.family: view.theme.fontFamily
             font.pixelSize: 10

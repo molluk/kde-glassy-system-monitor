@@ -4,6 +4,8 @@ import "Sections.js" as Sections
 import "Format.js" as Format
 import "Probes.js" as Probes
 import "SensorConfig.js" as Sensors
+import "GpuTelemetry.js" as GpuTelemetry
+import "SectionModels.js" as SectionModels
 
 // Everything Glassy measures, with no UI and no desktop dependency. Hosts
 // supply the configuration (Plasma's KConfig map, or a plain object on
@@ -23,6 +25,8 @@ Item {
     property bool active: true
     // False for a core fed by DemoFeeder: no daemon subscription, no commands.
     property bool live: true
+    // Only a real desktop host opts in; the settings preview never notifies.
+    property bool allowGpuNotifications: false
     property color systemAccent: "#3daee9"
     property color systemTextColor: "#eff0f1"
 
@@ -72,6 +76,13 @@ Item {
     }
     onRemoteHostChanged: {
         remoteError = "";
+        gpuTelemetryRows = [];
+        gpuTemperatureHistories = ({});
+        gpuChartTemperatureHistory = [];
+        gpuChartVramTemperatureHistory = [];
+        _gpuHwmonAt = 0;
+        _gpuTelemetryAt = 0;
+        _gpuNotificationState = ({});
         // Readings from the other machine must not run into this one's.
         osInfoSource.reset();
         osImageSource.reset();
@@ -1258,6 +1269,79 @@ Item {
     property string gpuVendor: ""   // "nvidia" | "amd" | "intel" | ""
     property real gpuPercent: 0
     property int gpuFreqMhz: 0
+    property real gpuTemperature: -1
+    property real _gpuHwmonAt: 0
+    property var gpuChartTemperatureHistory: []
+    property var gpuChartVramTemperatureHistory: []
+    readonly property bool gpuChartCoreWanted: !!cfg.gpuChartShowTemperatureLine
+    readonly property bool gpuChartVramWanted: !!cfg.gpuChartShowVramTemperatureLine
+    onGpuChartCoreWantedChanged: if (!gpuChartCoreWanted) gpuChartTemperatureHistory = []
+    onGpuChartVramWantedChanged: if (!gpuChartVramWanted) gpuChartVramTemperatureHistory = []
+    property real gpuFanPercent: -1
+    property var gpuFanRpms: []
+    readonly property bool gpuThermalsWanted: !!cfg.gpuShowTemperature || !!cfg.gpuShowFans || !!cfg.gpuShowTempAlerts || !!cfg.gpuShowTempHistory || gpuChartCoreWanted
+    // Extended telemetry is separate from the selected-card fast graph. The
+    // slower batched probe is enabled only for consumers of these readings.
+    property var gpuTelemetryRows: []
+    property var gpuTemperatureHistories: ({})
+    property real _gpuTelemetryAt: 0
+    property var _gpuNotificationState: ({})
+    readonly property bool gpuNotificationsEnabled: live && allowGpuNotifications && !!cfg.gpuShowTempAlerts && !!cfg.gpuNotifyOverheat
+    onGpuNotificationsEnabledChanged: _gpuNotificationState = ({})
+    readonly property var selectedGpuTelemetry: GpuTelemetry.selected(gpuTelemetryRows, gpuPciId, gpuCardPath)
+    readonly property bool gpuExtendedWanted: !!cfg.gpuShowPowerLimit || !!cfg.gpuShowAllCards || !!cfg.gpuShowMemoryClock || !!cfg.gpuShowExtraTemps || !!cfg.gpuShowTempHistory || !!cfg.gpuShowPcie || !!cfg.gpuShowTempAlerts || gpuChartVramWanted
+    readonly property string gpuTelemetryCommand: GpuTelemetry.command(gpuPciId, gpuCardPath, gpuVendor, !!cfg.gpuShowAllCards, !!cfg.gpuShowExtraTemps || gpuChartVramWanted)
+    onGpuTelemetryCommandChanged: {
+        if (gpuExtendedProbe)
+            gpuExtendedProbe.cancel();
+        _gpuTelemetryAt = 0;
+        _gpuNotificationState = ({});
+        gpuTelemetryRows = [];
+        gpuTemperatureHistories = ({});
+    }
+    onGpuExtendedWantedChanged: if (!gpuExtendedWanted) {
+        gpuTelemetryRows = [];
+        gpuTemperatureHistories = ({});
+    }
+    readonly property bool gpuKeepTempHistory: !!cfg.gpuShowTempHistory
+    onGpuKeepTempHistoryChanged: if (!gpuKeepTempHistory)
+        gpuTemperatureHistories = ({})
+    function applyGpuTelemetry(rows) {
+        const now = Date.now();
+        rows = GpuTelemetry.withIntelUsage(rows, gpuTelemetryRows, _gpuTelemetryAt > 0 ? now - _gpuTelemetryAt : 0);
+        _gpuTelemetryAt = now;
+        gpuTelemetryRows = rows;
+        if (gpuKeepTempHistory)
+            gpuTemperatureHistories = GpuTelemetry.nextHistory(gpuTemperatureHistories, rows, cfg.historySize);
+        if (gpuNotificationsEnabled) {
+            const result = GpuTelemetry.notificationTransitions(_gpuNotificationState, rows, cfg, now);
+            _gpuNotificationState = result.state;
+            for (const event of result.events) {
+                const title = Sections.translated(cfg, event.level === 2 ? "GPU temperature critical" : "GPU temperature warning");
+                const host = remoteHost ? remoteHost + " · " : "";
+                const body = (host + (event.row.name || event.row.vendor.toUpperCase() || "GPU") + " · " + event.row.id + " · " + event.row.temperature.toFixed(0) + "°C").replace(/[\x00-\x1f\x7f]/g, " ").slice(0, 200);
+                gpuNotifier.connectSource(OsFetch.shellCmd("timeout 5s notify-send -a 'Glassy System Monitor' -u " + (event.level === 2 ? "critical" : "normal") + " -- " + Probes.quote(title) + " " + Probes.quote(body) + " 2>/dev/null"));
+            }
+        }
+    }
+    CommandSource {
+        id: gpuNotifier
+        sourceComponent: core.commandSourceComponent
+        // Notifications are local even for remotely monitored hardware.
+        onNewData: function(sourceName, data) { gpuNotifier.disconnectSource(sourceName); }
+    }
+    ShellProbe {
+        id: gpuExtendedProbe
+        sourceComponent: core.commandSourceComponent
+        remote: core.remoteHost
+        interval: Math.max(2000, core._pollBase * 4)
+        running: core.live && core.active && core.showGpuSection && core.gpuExtendedWanted && core.gpuTelemetryCommand !== ""
+        command: core.gpuTelemetryCommand
+        onResult: text => {
+            if (running)
+                core.applyGpuTelemetry(GpuTelemetry.parse(text));
+        }
+    }
     property var gpuHistory: []
     property int gpuNoDataTicks: 0
     property bool isReadingGpu: false
@@ -1367,8 +1451,22 @@ Item {
         // Drop the previous card's readings, so switching devices does not leave
         // a graph mixing two GPUs' history.
         core.gpuPercent = 0;
+        core.gpuChartTemperatureHistory = [];
+        core.gpuChartVramTemperatureHistory = [];
+        core._gpuHwmonAt = 0;
         core.gpuHistory = [];
         core.gpuFreqMhz = 0;
+        if (!cfg.gpuShowAllCards) {
+            core.gpuTelemetryRows = [];
+            core.gpuTemperatureHistories = ({});
+            core._gpuTelemetryAt = 0;
+            core._gpuNotificationState = ({});
+        }
+        core.gpuTemperature = -1;
+        core.gpuFanPercent = -1;
+        core.gpuFanRpms = [];
+        gpuSource.reset();
+        core.isReadingGpu = false;
         core.gpuComputePercent = -1;
         core.gpuDecPercent = -1;
         core.gpuEncPercent = -1;
@@ -1376,6 +1474,7 @@ Item {
         core.gpuVramTotal = -1;
         core._gpuLastEngineNs = null;
         core._gpuLastRc6Ms = -1;
+        gpuDetectSource.reset();
         gpuDetectSource.connectSource(OsFetch.timeoutCommand(core._gpuEnumCmd));
     }
 
@@ -1482,7 +1581,7 @@ Item {
                 core._gpuPollTick++;
                 if (core.gpuMode === "nvidia") {
                     // util, freq, encode%, decode%, vram used (MiB), vram total (MiB)
-                    gpuSource.connectSource(OsFetch.timeoutCommand("sh -c 'nvidia-smi --query-gpu=utilization.gpu,clocks.current.graphics,utilization.encoder,utilization.decoder,memory.used,memory.total --format=csv,noheader,nounits" + core._nvidiaTarget() + " 2>/dev/null'"));
+                    gpuSource.connectSource(OsFetch.timeoutCommand("sh -c 'nvidia-smi --query-gpu=utilization.gpu,clocks.current.graphics,utilization.encoder,utilization.decoder,memory.used,memory.total" + (core.gpuThermalsWanted ? ",temperature.gpu,fan.speed" : "") + " --format=csv,noheader,nounits" + core._nvidiaTarget() + " 2>/dev/null'"));
                 } else if (core.gpuMode === "amd") {
                     // busy% + VRAM used/total from sysfs, then the fdinfo block.
                     // gpu_busy_percent is absent on RDNA4 (RX 9000), so that line can
@@ -1504,6 +1603,27 @@ Item {
                 if (core.gpuNoDataTicks >= 2)
                     core.gpuMode = "fdinfo";
             }
+        }
+    }
+
+    // Read only hwmon files belonging to the selected DRM device.
+    // NVIDIA's proprietary driver instead returns thermal fields in its existing poll.
+    ShellProbe {
+        id: gpuHwmonProbe
+        sourceComponent: core.commandSourceComponent
+        remote: core.remoteHost
+        interval: core._pollBase * 4
+        running: core.live && core.active && core.showGpuSection && core.gpuThermalsWanted && core.gpuMode !== "nvidia" && core.gpuCardPath !== ""
+        command: core.gpuCardPath ? Probes.gpuHwmonCommand(core.gpuCardPath) : ""
+        onCommandChanged: cancel()
+        onResult: text => {
+            if (!running)
+                return;
+            const thermal = Probes.parseGpuHwmon(text);
+            core._gpuHwmonAt = Date.now();
+            core.gpuTemperature = thermal.temperature;
+            core.gpuFanPercent = -1;
+            core.gpuFanRpms = thermal.fanRpms;
         }
     }
 
@@ -1595,6 +1715,24 @@ Item {
         return busyPct;
     }
 
+    // Both thermal histories use the existing GPU sample clock, including
+    // a gap for a missing reading. The slower memory probe is held only
+    // until its freshness window expires (no artificial zero/interpolation).
+    function appendGpuChartSample() {
+        const now = Date.now();
+        const extended = selectedGpuTelemetry;
+        const fresh = !live || (_gpuTelemetryAt > 0 && now - _gpuTelemetryAt <= Math.max(2000, _pollBase * 4) * 3);
+        const hwmonFresh = !live || (_gpuHwmonAt > 0 && now - _gpuHwmonAt <= _pollBase * 4 * 3);
+        const fastTemp = !live || gpuMode === "nvidia" || hwmonFresh ? gpuTemperature : -1;
+        const temp = fastTemp >= 0 ? fastTemp : fresh && extended ? extended.temperature : -1;
+        const vram = fresh && extended ? extended.memoryTemp : -1;
+        if (gpuChartCoreWanted)
+            gpuChartTemperatureHistory = SectionModels.appendThermalSample(gpuChartTemperatureHistory, gpuHistory.length, temp, Math.max(10, cfg.historySize || 60));
+        if (gpuChartVramWanted)
+            gpuChartVramTemperatureHistory = SectionModels.appendThermalSample(gpuChartVramTemperatureHistory, gpuHistory.length, vram, Math.max(10, cfg.historySize || 60));
+        gpuHistory = appendHistory(gpuHistory, gpuPercent);
+    }
+
     function parseGpuData(src, text) {
         // Split before trimming: a missing sysfs file yields an empty line, and
         // trimming the whole blob first would swallow it and shift every
@@ -1606,6 +1744,10 @@ Item {
             const parts = (lines[0] || "").split(",").map(s => parseFloat(s));
             const util = parts[0], freq = parts[1], enc = parts[2], dec = parts[3];
             const vu = parts[4], vt = parts[5];
+            const thermals = Probes.nvidiaThermals(lines[0] || "");
+            core.gpuTemperature = thermals.temperature;
+            core.gpuFanPercent = thermals.fanPercent;
+            core.gpuFanRpms = [];
             if (!isNaN(util))
                 core.gpuPercent = Math.min(100, Math.max(0, util));
             if (!isNaN(freq))
@@ -1682,7 +1824,7 @@ Item {
                 core.gpuNoDataTicks++;
         }
 
-        core.gpuHistory = core.appendHistory(core.gpuHistory, core.gpuPercent);
+        core.appendGpuChartSample();
     }
 
     // ── Hardware Sensors state ────────────────────────────────────────────────

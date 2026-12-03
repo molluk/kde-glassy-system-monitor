@@ -56,6 +56,7 @@ Item {
         cfg: root.cfg
     }
     Ui.DemoFeeder {
+        id: feeder
         monitor: core
         running: false
     }
@@ -93,6 +94,47 @@ Item {
             };
             find(v);
             return out;
+        }
+
+        function test_gpuTemperatureOverlays() {
+            const v = view({ sections: "gpu", sectionStyles: "gpu:line",
+                gpuChartShowTemperatureLine: true, gpuChartShowVramTemperatureLine: true,
+                gpuTemperatureChartMax: 120, gpuTemperatureLineColor: "#ffb347",
+                gpuVramTemperatureLineColor: "#45caff", showLegend: true });
+            feeder.push(1);
+            feeder.push(2);
+            wait(50);
+            const chart = findChild(v, "gpuLoadChart");
+            verify(chart !== null);
+            compare(chart.series.length, 3);
+            compare(chart.series[1].color, "#ffb347");
+            compare(chart.series[2].color, "#45caff");
+            compare(core.gpuChartTemperatureHistory.length, core.gpuHistory.length);
+            compare(core.gpuChartVramTemperatureHistory.length, core.gpuHistory.length);
+            verify(chart.ticks[0].text.indexOf("120°C") >= 0);
+            verify(findChild(v, "gpuThermalLegend").visible);
+            root.cfg = Object.assign({}, root.cfg, { gpuChartShowVramTemperatureLine: false });
+            wait(50);
+            compare(chart.series.length, 2);
+            compare(core.gpuChartVramTemperatureHistory.length, 0);
+        }
+
+        function test_extendedGpuAndCpuHeatmap() {
+            const v = view({ sections: "cpu,gpu", showCpuHeatmap: true,
+                showCpuCoreUsage: false, gpuShowAllCards: true,
+                gpuShowPowerLimit: true, gpuShowTemperature: true, gpuShowFans: true,
+                gpuShowMemoryClock: true, gpuShowExtraTemps: true, gpuShowPcie: true,
+                gpuShowTempHistory: true, gpuShowTempAlerts: true, gpuTempWarn: 75, gpuTempCrit: 85 });
+            feeder.push(3);
+            feeder.push(4);
+            wait(50);
+            compare(core.gpuTelemetryRows.length, 2);
+            verify(core.selectedGpuTelemetry !== null);
+            verify(findChild(v, "cpuHeatmap").visible);
+            verify(findChild(v, "otherGpuGroup").visible);
+            verify(core.gpuTemperatureHistories["0000:03:00.0"].length >= 2);
+            verify(core.gpuTemperatureHistories["0000:04:00.0"].length >= 2);
+            verify(v.preferredHeight > 0);
         }
 
         function test_showsChosenSectionsInOrder() {

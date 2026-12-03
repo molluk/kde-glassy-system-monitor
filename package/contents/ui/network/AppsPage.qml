@@ -55,7 +55,7 @@ ListView {
     Text {
         anchors.centerIn: parent
         visible: view.count === 0
-        text: page.filtering ? "No app matches the filters" : "No app has a connection open"
+        text: page.filtering ? page.localized("No app matches the filters") : page.localized("No app has a connection open")
         color: view.theme.dim
         font.family: view.theme.fontFamily
         font.pixelSize: 12
@@ -145,27 +145,27 @@ ListView {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: card.trusted
                             theme: view.theme
-                            text: "✓ TRUSTED"
+                            text: page.localized("✓ TRUSTED")
                             tint: view.theme.ok
                         }
                         NetBadge {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: card.isNew
                             theme: view.theme
-                            text: "NEW"
+                            text: page.localized("NEW")
                             tint: view.theme.brand
                         }
                         NetBadge {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: card.vpnState !== ""
                             theme: view.theme
-                            text: card.vpnState === "vpn" ? "VPN" : card.vpnState === "mixed" ? "PARTLY VPN" : "DIRECT"
+                            text: card.vpnState === "vpn" ? "VPN" : card.vpnState === "mixed" ? page.localized("PARTLY VPN") : page.localized("DIRECT")
                             tint: card.vpnState === "vpn" ? view.theme.ok : view.theme.warn
                         }
                     }
                     Text {
                         width: parent.width
-                        text: [card.app.pids.length > 1 ? card.app.pids.length + " processes" : card.app.pids.length ? "PID " + card.app.pids[0] : "process hidden (other user)", card.app.active + " open", card.app.ended ? card.app.ended + " ended" : ""].filter(Boolean).join(" · ")
+                        text: [card.app.pids.length > 1 ? card.app.pids.length + page.localized(" processes") : card.app.pids.length ? "PID " + card.app.pids[0] : page.localized("process hidden (other user)"), card.app.active + page.localized(" open"), card.app.ended ? card.app.ended + page.localized(" ended") : ""].filter(Boolean).join(" · ")
                         color: view.theme.dim
                         elide: Text.ElideRight
                         font.family: view.theme.fontFamily
@@ -189,7 +189,7 @@ ListView {
                             }
                         }
                         Text {
-                            text: card.limit ? Format.bytes(card.usedToday) + " of " + Format.bytes(card.limit.bytes) + " today" : ""
+                            text: card.limit ? Format.bytes(card.usedToday) + " of " + Format.bytes(card.limit.bytes) + page.localized(" today") : ""
                             color: card.limit && card.usedToday >= card.limit.bytes ? view.theme.danger : view.theme.dim
                             font.family: view.theme.fontFamily
                             font.pixelSize: 10
@@ -225,7 +225,7 @@ ListView {
                 Text {
                     Layout.preferredWidth: 150
                     horizontalAlignment: Text.AlignRight
-                    text: card.app.bytesIn + card.app.bytesOut > 0 ? Format.bytes(card.app.bytesIn) + " in · " + Format.bytes(card.app.bytesOut) + " out" : "UDP / no counters"
+                    text: card.app.bytesIn + card.app.bytesOut > 0 ? Format.bytes(card.app.bytesIn) + " in · " + Format.bytes(card.app.bytesOut) + " out" : page.localized("UDP / no counters")
                     color: view.theme.muted
                     font.family: view.theme.fontFamily
                     font.pixelSize: 10

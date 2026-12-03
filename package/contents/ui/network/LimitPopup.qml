@@ -16,7 +16,7 @@ NetDialog {
     contentItem: ColumnLayout {
         spacing: 10
         Text {
-            text: "Daily limit for " + (popup.app ? popup.app.name : "")
+            text: page.localized("Daily limit for ") + (popup.app ? popup.app.name : "")
             color: popup.theme.text
             font.family: popup.theme.fontFamily
             font.pixelSize: 15
@@ -66,7 +66,7 @@ NetDialog {
                     }
                     Text {
                         visible: !gib.text
-                        text: "Other, in GiB"
+                        text: page.localized("Other, in GiB")
                         color: popup.theme.dim
                         font: gib.font
                     }
@@ -77,14 +77,14 @@ NetDialog {
             NetButton {
                 theme: popup.theme
                 primary: true
-                text: "Set"
+                text: page.localized("Set")
                 enabled: gib.acceptableInput
                 onClicked: popup.set(Number(gib.text) * 1073741824)
             }
             NetButton {
                 theme: popup.theme
                 visible: !!popup.current
-                text: "Remove"
+                text: page.localized("Remove")
                 onClicked: popup.set(0)
             }
         }

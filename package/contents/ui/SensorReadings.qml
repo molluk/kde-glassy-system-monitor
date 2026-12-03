@@ -8,6 +8,7 @@ import "Sections.js" as Sections
 // where-the-power-goes) or a compact "grid" (CPU, GPU).
 ColumnLayout {
     id: readings
+    function localized(s) { return Sections.translated(cfg, s); }
     required property var monitor
     required property var cfg
     required property string targetSection
@@ -18,7 +19,8 @@ ColumnLayout {
     // grid, "rings".
     property string drawing: "bars"
 
-    readonly property var shown: Sensors.rows(monitor.sensorCatalog, cfg, targetSection)
+    property bool hideDefaultGpuPower: false
+    readonly property var shown: Sensors.rows(monitor.sensorCatalog, cfg, targetSection).filter(s => !(hideDefaultGpuPower && targetSection === "gpu" && Sensors.selection(cfg.sensorSelection, "gpu") === null && s.source === "power" && s.kind === "gpu"))
     readonly property var rows: layout === "grouped" ? Sensors.grouped(shown) : shown
     readonly property real maxWatts: Math.max.apply(null, [1].concat(shown.filter(s => s.type === "power").map(s => s.value || 0)))
     // Delegates follow the ids only, so a new sample updates them in place
@@ -130,7 +132,7 @@ ColumnLayout {
                 Text {
                     font.family: readings.monitor.fontFamily
                     visible: row.sensor.value > 0
-                    text: "max " + (row.sensor.value || 0).toFixed(0) + "°C"
+                    text: readings.localized("max ") + (row.sensor.value || 0).toFixed(0) + "°C"
                     color: Sensors.tint({
                         type: "temp",
                         value: row.sensor.value,

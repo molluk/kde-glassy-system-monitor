@@ -57,7 +57,7 @@ Flickable {
 
         Text {
             visible: view.groups.length === 0
-            text: "Nothing is listening" + (page.query ? " that matches" : "")
+            text: page.localized("Nothing is listening") + (page.query ? page.localized(" that matches") : "")
             color: view.theme.dim
             font.family: view.theme.fontFamily
             font.pixelSize: 12
@@ -96,7 +96,7 @@ Flickable {
                         NetBadge {
                             visible: group.modelData.open > 0
                             theme: view.theme
-                            text: group.modelData.open + " OPEN TO NETWORK"
+                            text: group.modelData.open + page.localized(" OPEN TO NETWORK")
                             tint: view.theme.warn
                         }
                     }
@@ -149,7 +149,7 @@ Flickable {
                                     elide: Text.ElideRight
                                 }
                                 Text {
-                                    text: port.modelData.container ? "→ container :" + port.modelData.containerPort : port.modelData.pid ? "PID " + port.modelData.pid : "other user"
+                                    text: port.modelData.container ? "→ container :" + port.modelData.containerPort : port.modelData.pid ? "PID " + port.modelData.pid : page.localized("other user")
                                     color: view.theme.dim
                                     font.family: view.theme.fontFamily
                                     font.pixelSize: 10
@@ -159,13 +159,13 @@ Flickable {
                                     readonly property string verdict: port.open ? Probes.firewallVerdict(view.fw, port.modelData.proto, port.modelData.port) : ""
                                     visible: verdict !== "" && verdict !== "open"
                                     theme: view.theme
-                                    text: verdict === "allowed" ? "FIREWALL ALLOWS" : "FIREWALL BLOCKS"
+                                    text: verdict === "allowed" ? page.localized("FIREWALL ALLOWS") : page.localized("FIREWALL BLOCKS")
                                     tint: verdict === "allowed" ? view.theme.warn : view.theme.ok
                                 }
                                 NetBadge {
                                     Layout.preferredWidth: 150
                                     theme: view.theme
-                                    text: port.open ? (port.modelData.kind === "any" ? "OPEN · ALL ADDRESSES" : "OPEN · " + Probes.ADDRESS_LABELS[port.modelData.kind].toUpperCase()) : "THIS MACHINE ONLY"
+                                    text: port.open ? (port.modelData.kind === "any" ? page.localized("OPEN · ALL ADDRESSES") : page.localized("OPEN · ") + Probes.ADDRESS_LABELS[port.modelData.kind].toUpperCase()) : page.localized("THIS MACHINE ONLY")
                                     tint: port.open ? view.theme.warn : view.theme.ok
                                 }
                             }

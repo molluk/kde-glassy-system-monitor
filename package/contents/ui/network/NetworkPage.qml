@@ -1,3 +1,4 @@
+import "../Sections.js" as Sections
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic as Controls
@@ -16,6 +17,8 @@ Rectangle {
 
     // The host's NetworkService: monitor, saved state, history.
     required property var service
+    property string interfaceLanguage: "en"
+    function localized(value) { return Sections.translated({interfaceLanguage: page.interfaceLanguage}, value); }
     readonly property var net: service.monitor
     readonly property var savedState: service.state
     // False where no image://icon provider exists (plain `qml`): letters.
@@ -61,7 +64,8 @@ Rectangle {
     property int currentTab: Math.max(0, tabs.findIndex(t => t.id === savedState.tab))
     property bool dark: savedState.dark !== false
     readonly property var theme: Object.assign({}, dark ? NetTheme.dark : NetTheme.light, {
-        icons: themeIcons
+        icons: themeIcons,
+        interfaceLanguage: page.interfaceLanguage
     })
     function selectTab(i) {
         currentTab = (i + tabs.length) % tabs.length;
@@ -350,7 +354,7 @@ Rectangle {
                         font.weight: Font.DemiBold
                     }
                     Text {
-                        text: "Read-only · Glassy shows what talks to the network and never blocks anything"
+                        text: page.localized("Read-only · Glassy shows what talks to the network and never blocks anything")
                         color: page.theme.dim
                         font.family: page.theme.fontFamily
                         font.pixelSize: 10
@@ -390,7 +394,7 @@ Rectangle {
                         Keys.onReturnPressed: pages.forceActiveFocus()
                         Text {
                             visible: !search.text && !search.activeFocus
-                            text: "Search everything…"
+                            text: page.localized("Search everything…")
                             color: page.theme.dim
                             font: search.font
                         }
@@ -425,14 +429,14 @@ Rectangle {
                 }
                 NetButton {
                     theme: page.theme
-                    text: "🦈 Capture"
+                    text: page.localized("🦈 Capture")
                     tooltip: "Learn names from traffic with tshark, or open Wireshark"
                     onClicked: capturePopup.open()
                 }
                 NetButton {
                     id: exportButton
                     theme: page.theme
-                    text: "Export ▾"
+                    text: page.localized("Export ▾")
                     tooltip: "Save the connections or the history as a file in Downloads"
                     onClicked: exportMenu.popup(exportButton, 0, exportButton.height + 4)
                 }
@@ -444,7 +448,7 @@ Rectangle {
                 }
                 NetButton {
                     theme: page.theme
-                    text: net.paused ? "▶ Resume" : "❚❚ Pause"
+                    text: net.paused ? page.localized("▶ Resume") : page.localized("❚❚ Pause")
                     checked: net.paused
                     tooltip: "Freeze the lists (Ctrl+P)"
                     onClicked: net.paused = !net.paused
@@ -498,7 +502,7 @@ Rectangle {
                             anchors.centerIn: parent
                             spacing: 6
                             Text {
-                                text: tab.modelData.label
+                                text: page.localized(tab.modelData.label)
                                 color: tab.on ? page.theme.text : page.theme.muted
                                 font.family: page.theme.fontFamily
                                 font.pixelSize: 12
@@ -568,7 +572,7 @@ Rectangle {
                 }
                 NetButton {
                     theme: page.theme
-                    text: page.showEnded ? "✓ Ended ones" : "Ended ones"
+                    text: page.showEnded ? page.localized("✓ Ended ones") : page.localized("Ended ones")
                     checked: page.showEnded
                     tooltip: "Keep connections that closed this session (greyed)"
                     onClicked: page.showEnded = !page.showEnded
@@ -576,7 +580,7 @@ Rectangle {
                 NetButton {
                     theme: page.theme
                     visible: page.filtering
-                    text: "Clear filters"
+                    text: page.localized("Clear filters")
                     onClicked: page.clearFilters()
                 }
             }
@@ -637,7 +641,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 60 - hint.implicitWidth - (geoButton.visible ? geoButton.width + 12 : 0)
             elide: Text.ElideRight
-            text: [net.paused ? "Paused" : net.demo ? "Demo data" : "Live · every " + (net.interval / 1000) + " s", page.summary.active + " connections", page.summary.apps + " apps", page.summary.ended > 0 ? page.summary.ended + " ended this session" : "", net.limited ? "Other users' processes (system services) show without a name: ss needs root to see them" : "", "", net.tabs.length ? net.tabs.length + " browser tabs matched" : ""].filter(Boolean).join("  ·  ")
+            text: [net.paused ? page.localized("Paused") : net.demo ? page.localized("Demo data") : page.localized("Live · every ") + (net.interval / 1000) + " s", page.summary.active + page.localized(" connections"), page.summary.apps + page.localized(" apps"), page.summary.ended > 0 ? page.summary.ended + page.localized(" ended this session") : "", net.limited ? "Other users' processes (system services) show without a name: ss needs root to see them" : "", "", net.tabs.length ? net.tabs.length + page.localized(" browser tabs matched") : ""].filter(Boolean).join("  ·  ")
             color: page.theme.dim
             font.family: page.theme.fontFamily
             font.pixelSize: 10
@@ -650,7 +654,7 @@ Rectangle {
             height: 22
             theme: page.theme
             visible: !net.demo
-            text: net.geo.country ? "🌍 GeoIP" : "🌍 Show countries…"
+            text: net.geo.country ? "🌍 GeoIP" : page.localized("🌍 Show countries…")
             tooltip: "Countries and owners from a local database"
             onClicked: page.openGeoSetup()
         }
@@ -716,33 +720,33 @@ Rectangle {
             border.color: page.theme.line2
         }
         ActionItem {
-            text: "Copy IP  " + (actions.conn ? actions.conn.ip : "")
+            text: page.localized("Copy IP  ") + (actions.conn ? actions.conn.ip : "")
             enabled: !!actions.conn
             onTriggered: page.copy(actions.conn.ip)
         }
         ActionItem {
-            text: "Copy domain  " + (actions.info && actions.info.host ? actions.info.host : "")
+            text: page.localized("Copy domain  ") + (actions.info && actions.info.host ? actions.info.host : "")
             enabled: !!actions.info && actions.info.host !== ""
             onTriggered: page.copy(actions.info.host)
         }
         ActionItem {
-            text: "Copy address:port"
+            text: page.localized("Copy address:port")
             enabled: !!actions.conn
             onTriggered: page.copy((actions.conn.ip.indexOf(":") >= 0 ? "[" + actions.conn.ip + "]" : actions.conn.ip) + ":" + actions.conn.port)
         }
         ActionSeparator {}
         ActionItem {
-            text: "Whois / owner (bgp.he.net) ↗"
+            text: page.localized("Whois / owner (bgp.he.net) ↗")
             enabled: !!actions.conn && actions.conn.kind === "internet"
             onTriggered: Qt.openUrlExternally(NetModel.whoisUrl(actions.conn.ip))
         }
         ActionItem {
-            text: "Show on a map (ipinfo.io) ↗"
+            text: page.localized("Show on a map (ipinfo.io) ↗")
             enabled: !!actions.conn && actions.conn.kind === "internet"
             onTriggered: Qt.openUrlExternally(NetModel.mapUrl(actions.conn.ip))
         }
         ActionItem {
-            text: "Latency and route…"
+            text: page.localized("Latency and route…")
             enabled: !!actions.conn && actions.conn.kind !== "loopback"
             onTriggered: {
                 routePopup.conn = actions.conn;
@@ -753,7 +757,7 @@ Rectangle {
             visible: net.captureTools.wireshark
         }
         ActionItem {
-            text: "Wireshark: this connection ↗"
+            text: page.localized("Wireshark: this connection ↗")
             visible: net.captureTools.wireshark && !!actions.conn
             enabled: !!actions.conn && !actions.conn.ended && Wireshark.connFilter(actions.conn) !== ""
             onTriggered: page.wireshark(Wireshark.ifaceOf(actions.conn), Wireshark.connFilter(actions.conn), actions.conn.app.name + " → " + actions.conn.ip + ":" + actions.conn.port)
@@ -771,12 +775,12 @@ Rectangle {
         }
         ActionSeparator {}
         ActionItem {
-            text: actions.app && page.service.trusted[actions.app.key] ? "Stop trusting " + actions.app.name : "Trust " + (actions.app ? actions.app.name : "this app")
+            text: actions.app && page.service.trusted[actions.app.key] ? page.localized("Stop trusting ") + actions.app.name : page.localized("Trust ") + (actions.app ? actions.app.name : page.localized("this app"))
             enabled: !!actions.app && actions.app.key !== "?"
             onTriggered: page.service.trust(actions.app, !page.service.trusted[actions.app.key])
         }
         ActionItem {
-            text: "Daily limit…" + (actions.app && page.service.limits[actions.app.key] ? "  (" + Format.bytes(page.service.limits[actions.app.key].bytes) + ")" : "")
+            text: page.localized("Daily limit…") + (actions.app && page.service.limits[actions.app.key] ? "  (" + Format.bytes(page.service.limits[actions.app.key].bytes) + ")" : "")
             enabled: !!actions.app && actions.app.key !== "?"
             onTriggered: {
                 limitPopup.app = actions.app;
@@ -785,7 +789,7 @@ Rectangle {
         }
         ActionSeparator {}
         ActionItem {
-            text: actions.pid > 1 ? "End " + actions.procName + " (PID " + actions.pid + ")…" : "End process (unknown PID)"
+            text: actions.pid > 1 ? page.localized("End ") + actions.procName + " (PID " + actions.pid + ")…" : page.localized("End process (unknown PID)")
             enabled: actions.pid > 1
             onTriggered: page.askKill(actions.pid, actions.procName)
         }
@@ -825,15 +829,15 @@ Rectangle {
             border.color: page.theme.line2
         }
         ActionItem {
-            text: "Connections as CSV (" + page.filtered.length + ", as filtered)"
+            text: page.localized("Connections as CSV (") + page.filtered.length + page.localized(", as filtered)")
             onTriggered: page.exportFile("connections")
         }
         ActionItem {
-            text: "History as CSV (per day and app)"
+            text: page.localized("History as CSV (per day and app)")
             onTriggered: page.exportFile("historyCsv")
         }
         ActionItem {
-            text: "History as JSON (everything)"
+            text: page.localized("History as JSON (everything)")
             onTriggered: page.exportFile("historyJson")
         }
     }
@@ -860,7 +864,7 @@ Rectangle {
             spacing: 12
             Text {
                 Layout.fillWidth: true
-                text: "End " + confirm.procName + "?"
+                text: page.localized("End ") + confirm.procName + "?"
                 color: page.theme.text
                 font.family: page.theme.fontFamily
                 font.pixelSize: 15
@@ -869,7 +873,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: "Sends SIGTERM to PID " + confirm.pid + ". The program closes and unsaved work in it may be lost. Only your own processes can be ended."
+                text: page.localized("Sends SIGTERM to PID ") + confirm.pid + page.localized(". The program closes and unsaved work in it may be lost. Only your own processes can be ended.")
                 color: page.theme.muted
                 font.family: page.theme.fontFamily
                 font.pixelSize: 11
@@ -880,14 +884,14 @@ Rectangle {
                 NetButton {
                     id: cancelButton
                     theme: page.theme
-                    text: "Cancel"
+                    text: page.localized("Cancel")
                     onClicked: confirm.close()
                 }
                 NetButton {
                     theme: page.theme
                     primary: true
                     danger: true
-                    text: "End process"
+                    text: page.localized("End process")
                     onClicked: {
                         net.killProcess(confirm.pid);
                         confirm.close();

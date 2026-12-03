@@ -91,7 +91,7 @@ NetDialog {
             anchors.right: parent.right
             anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            text: "copy"
+            text: page.localized("copy")
             color: copyArea.containsMouse ? setup.theme.brand : setup.theme.dim
             font.family: setup.theme.fontFamily
             font.pixelSize: 10
@@ -109,7 +109,7 @@ NetDialog {
     contentItem: ColumnLayout {
         spacing: 10
         Text {
-            text: "Countries and owners"
+            text: page.localized("Countries and owners")
             color: setup.theme.text
             font.family: setup.theme.fontFamily
             font.pixelSize: 16
@@ -118,7 +118,7 @@ NetDialog {
         Text {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Glassy looks addresses up in a database on this machine: nothing is sent anywhere. It needs mmdblookup and a country (and optionally an ASN) database in the .mmdb format."
+            text: page.localized("Glassy looks addresses up in a database on this machine: nothing is sent anywhere. It needs mmdblookup and a country (and optionally an ASN) database in the .mmdb format.")
             color: setup.theme.muted
             font.family: setup.theme.fontFamily
             font.pixelSize: 11
@@ -130,12 +130,12 @@ NetDialog {
         }
         Line {
             ok: !!setup.status && setup.status.country !== ""
-            label: "Country database"
+            label: page.localized("Country database")
             value: !setup.status ? "" : setup.status.country ? setup.status.country + (setup.status.countryTime ? "  · " + Qt.formatDate(new Date(setup.status.countryTime), "yyyy-MM-dd") : "") : "none found"
         }
         Line {
             ok: !!setup.status && setup.status.asn !== ""
-            label: "Owner (ASN) database"
+            label: page.localized("Owner (ASN) database")
             value: !setup.status ? "" : setup.status.asn || "none found (optional)"
         }
 
@@ -147,14 +147,14 @@ NetDialog {
                 theme: setup.theme
                 primary: true
                 enabled: !setup.downloading && !!setup.status && setup.status.fetch !== ""
-                text: setup.status && setup.status.country.indexOf("/.local/share/GeoIP/") !== -1 ? (setup.dbAged ? "Update db-ip Lite" : "Download again") : "Download db-ip Lite"
+                text: setup.status && setup.status.country.indexOf("/.local/share/GeoIP/") !== -1 ? (setup.dbAged ? page.localized("Update db-ip Lite") : page.localized("Download again")) : page.localized("Download db-ip Lite")
                 tooltip: "Free country + ASN databases by db-ip.com (CC BY 4.0), about 17 MB, into ~/.local/share/GeoIP. They are updated monthly."
                 onClicked: setup.download()
             }
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: setup.result !== "" ? setup.result : setup.status && setup.status.fetch === "" ? "Needs curl or wget." : "Into ~/.local/share/GeoIP · by db-ip.com, CC BY 4.0"
+                text: setup.result !== "" ? setup.result : setup.status && setup.status.fetch === "" ? page.localized("Needs curl or wget.") : "Into ~/.local/share/GeoIP · by db-ip.com, CC BY 4.0"
                 color: setup.theme.dim
                 font.family: setup.theme.fontFamily
                 font.pixelSize: 10
@@ -200,7 +200,7 @@ NetDialog {
         NetButton {
             Layout.alignment: Qt.AlignRight
             theme: setup.theme
-            text: "Close"
+            text: page.localized("Close")
             onClicked: setup.close()
         }
     }

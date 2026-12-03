@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import "SectionModels.js" as SectionModels
 import "Format.js" as Format
 import "Sections.js" as Sections
+import "GpuTelemetry.js" as Telemetry
 
 ColumnLayout {
     id: section
@@ -16,7 +17,20 @@ ColumnLayout {
     // Shared with the website studio; see SectionModels.js.
     readonly property var model: SectionModels.gpu(monitor, cfg)
     readonly property bool enginesShown: !!cfg.gpuShowEngines && (monitor.gpuComputePercent >= 0 || monitor.gpuDecPercent >= 0 || monitor.gpuEncPercent >= 0 || monitor.gpuVramUsed >= 0)
-    readonly property real preferredHeight: header.implicitHeight + chart.wantedHeight + (enginesShown ? engines.implicitHeight : 0) + (sensorReadings.visible ? sensorReadings.implicitHeight + 4 : 0) + 12
+    readonly property var selectedReading: {
+        const reported = monitor.selectedGpuTelemetry || Telemetry.empty("", "", monitor.gpuVendor);
+        const reading = Object.assign({}, reported);
+        // Prefer the fast selected-card poll. Extended readings are independent.
+        if (monitor.gpuTemperature >= 0)
+            reading.temperature = monitor.gpuTemperature;
+        if (monitor.gpuFanPercent >= 0)
+            reading.fanPercent = monitor.gpuFanPercent;
+        if (monitor.gpuFanRpms.length)
+            reading.fans = monitor.gpuFanRpms;
+        return reading;
+    }
+    readonly property var otherCards: cfg.gpuShowAllCards ? (monitor.gpuTelemetryRows || []).filter(r => r.id !== selectedReading.id) : []
+    readonly property real preferredHeight: header.implicitHeight + chart.wantedHeight + (thermalLegend.visible ? thermalLegend.implicitHeight + 4 : 0) + (enginesShown ? engines.implicitHeight : 0) + (details.visible ? details.implicitHeight + 4 : 0) + (otherGpuGroup.visible ? otherGpuGroup.implicitHeight + 4 : 0) + (sensorReadings.visible ? sensorReadings.implicitHeight + 4 : 0) + 12
     readonly property real minimumHeight: preferredHeight - chart.slack
     readonly property color dimText: Qt.rgba(ink.r, ink.g, ink.b, 0.55)
     readonly property var vendor: ({
@@ -66,7 +80,7 @@ ColumnLayout {
             font.family: section.monitor.fontFamily
             anchors.verticalCenter: parent.verticalCenter
             visible: section.monitor.gpuVendor === "" && section.monitor.gpuNoDataTicks > 3
-            text: "No GPU data"
+            text: Sections.translated(section.cfg, "No GPU data")
             color: section.dimText
             font.pixelSize: Math.round(10 * section.monitor.textScale)
         }
@@ -74,6 +88,7 @@ ColumnLayout {
 
     MetricChart {
         id: chart
+        objectName: "gpuLoadChart"
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 40
@@ -82,13 +97,24 @@ ColumnLayout {
         sectionId: "gpu"
         clock: section.monitor.gpuClock
         maxValue: section.model.maxValue
-        ticks: section.model.ticks
+        ticks: SectionModels.gpuThermalStyle(style) ? section.model.thermalTicks : section.model.ticks
         markers: section.model.markers || []
         bands: section.model.bands || []
         gapColor: section.model.gapColor || "#ff4444"
         centerText: section.model.centerText
         centerSubText: section.model.centerSubText
         series: section.model.series(style)
+    }
+
+    Legend {
+        id: thermalLegend
+        objectName: "gpuThermalLegend"
+        Layout.fillWidth: true
+        visible: !!section.cfg.showLegend && SectionModels.gpuThermalStyle(chart.style) && section.model.legend.length > 0
+        monitor: section.monitor
+        ink: section.ink
+        indent: chart.plotLeft
+        entries: section.model.legend
     }
 
     // VRAM bar and engine shares, when the backend can tell.
@@ -144,7 +170,7 @@ ColumnLayout {
         Row {
             spacing: 10
             Repeater {
-                model: [["Compute", section.monitor.gpuComputePercent], ["Decode", section.monitor.gpuDecPercent], ["Encode", section.monitor.gpuEncPercent]].filter(e => e[1] >= 0)
+                model: [[Sections.translated(section.cfg, "Compute"), section.monitor.gpuComputePercent], [Sections.translated(section.cfg, "Decode"), section.monitor.gpuDecPercent], [Sections.translated(section.cfg, "Encode"), section.monitor.gpuEncPercent]].filter(e => e[1] >= 0)
                 Row {
                     required property var modelData
                     readonly property bool busy: modelData[1] > 1
@@ -173,11 +199,55 @@ ColumnLayout {
             }
         }
     }
+    GpuDetails {
+        id: details
+        Layout.fillWidth: true
+        Layout.leftMargin: chart.plotLeft
+        monitor: section.monitor
+        cfg: section.cfg
+        ink: section.ink
+        numbers: section.numbers
+        reading: section.selectedReading
+        history: section.monitor.gpuTemperatureHistories[reading.id] || []
+        showIdentity: !!section.cfg.gpuShowAllCards
+    }
+
+    ColumnLayout {
+        id: otherGpuGroup
+        objectName: "otherGpuGroup"
+        Layout.fillWidth: true
+        visible: !!section.cfg.gpuShowAllCards && section.otherCards.length > 0
+        spacing: 5
+        Text {
+            Layout.fillWidth: true
+            text: Sections.translated(section.cfg, "Other GPUs")
+            color: section.ink
+            font.family: section.monitor.fontFamily
+            font.pixelSize: Math.round(11 * section.monitor.textScale)
+            font.bold: true
+        }
+        Repeater {
+            model: section.otherCards.length
+            GpuDetails {
+                required property int index
+                Layout.fillWidth: true
+                monitor: section.monitor
+                cfg: section.cfg
+                ink: section.ink
+                numbers: section.numbers
+                reading: section.otherCards[index] || Telemetry.empty("", "", "")
+                history: section.monitor.gpuTemperatureHistories[reading.id] || []
+                showIdentity: true
+                showUsage: true
+            }
+        }
+    }
     SensorReadings {
         id: sensorReadings
         Layout.fillWidth: true
         monitor: section.monitor
         cfg: section.cfg
         targetSection: "gpu"
+        hideDefaultGpuPower: !!section.cfg.gpuShowPowerLimit && section.selectedReading.power >= 0
     }
 }

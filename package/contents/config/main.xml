@@ -5,6 +5,42 @@
       http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
     <kcfgfile name=""/>
     <group name="General">
+        <entry name="gpuShowPcie" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuTempCrit" type="Int">
+            <default>85</default>
+        </entry>
+        <entry name="gpuTempWarn" type="Int">
+            <default>75</default>
+        </entry>
+        <entry name="gpuNotifyOverheat" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuShowTempAlerts" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="gpuShowTempHistory" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuShowExtraTemps" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuShowMemoryClock" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuShowAllCards" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuShowPowerLimit" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showCpuHeatmap" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="interfaceLanguage" type="String">
+            <default>en</default>
+        </entry>
         <entry name="sensorSelection" type="String">
             <default>{}</default>
         </entry>
@@ -48,6 +84,9 @@
         <!-- Legacy single section (0=Ping, 1=Network, 2=CPU, 3=Memory, 4=Custom, 5=Disk, 6=GPU, 7=Sensors, 8=System, 9=Power) -->
         <entry name="activeSection" type="Int">
             <default>2</default>
+        </entry>
+        <entry name="showCpuCoreUsage" type="Bool">
+            <default>true</default>
         </entry>
         <entry name="showCpuCores" type="Bool">
             <default>false</default>
@@ -542,6 +581,27 @@
         </entry>
         <entry name="gpuColor" type="String">
             <default>#ff6e40</default>
+        </entry>
+        <entry name="gpuChartShowTemperatureLine" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="gpuChartShowVramTemperatureLine" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuTemperatureLineColor" type="String">
+            <default>#ffb347</default>
+        </entry>
+        <entry name="gpuVramTemperatureLineColor" type="String">
+            <default>#45caff</default>
+        </entry>
+        <entry name="gpuTemperatureChartMax" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="gpuShowTemperature" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="gpuShowFans" type="Bool">
+            <default>true</default>
         </entry>
         <entry name="gpuShowEngines" type="Bool">
             <default>true</default>

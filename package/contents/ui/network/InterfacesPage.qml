@@ -58,7 +58,7 @@ Flickable {
 
         Text {
             visible: view.net.interfaces.length === 0
-            text: "Reading interfaces…"
+            text: page.localized("Reading interfaces…")
             color: view.theme.dim
             font.family: view.theme.fontFamily
             font.pixelSize: 12
@@ -142,7 +142,7 @@ Flickable {
                         NetBadge {
                             visible: card.i.name === view.defaultIface
                             theme: view.theme
-                            text: "DEFAULT ROUTE"
+                            text: page.localized("DEFAULT ROUTE")
                             tint: view.theme.brand
                         }
                         NetButton {

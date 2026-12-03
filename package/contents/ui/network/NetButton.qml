@@ -1,3 +1,4 @@
+import "../Sections.js" as Sections
 import QtQuick
 import QtQuick.Controls.Basic as Controls
 
@@ -28,7 +29,7 @@ Rectangle {
     Text {
         id: label
         anchors.centerIn: parent
-        text: control.text
+        text: Sections.translated(control.theme, control.text)
         color: control.primary ? control.theme.brandInk : control.checked ? control.theme.segPressedText : area.containsMouse ? control.theme.text : control.theme.muted
         font.family: control.theme.fontFamily
         font.pixelSize: 11
@@ -43,7 +44,7 @@ Rectangle {
     }
     Controls.ToolTip {
         visible: area.containsMouse && control.tooltip !== ""
-        text: control.tooltip
+        text: Sections.translated(control.theme, control.tooltip)
         delay: 500
     }
 }

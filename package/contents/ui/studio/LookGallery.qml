@@ -273,13 +273,13 @@ Column {
         }
         StudioButton {
             primary: true
-            text: gallery.cards ? "Save card style" : "Save current"
+            text: gallery.cards ? gallery.studio.localized("Save card style") : gallery.studio.localized("Save current")
             areaName: gallery.cards ? "saveCardStyle" : "saveLook"
             onClicked: gallery.save()
         }
         StudioButton {
             compact: true
-            text: "Copy as JSON"
+            text: gallery.studio.localized("Copy as JSON")
             onClicked: {
                 clipboard.text = Looks.encode(nameInput.text.trim() || (gallery.cards ? "My card style" : "My look"), Looks.extract(gallery.studio.draft, gallery.studio.defaults, gallery.cards), gallery.studio.defaults, gallery.cards);
                 clipboard.selectAll();
@@ -289,7 +289,7 @@ Column {
         }
         StudioButton {
             compact: true
-            text: gallery.importing ? "Cancel import" : "Import JSON"
+            text: gallery.importing ? gallery.studio.localized("Cancel import") : gallery.studio.localized("Import JSON")
             onClicked: gallery.importing = !gallery.importing
         }
     }
@@ -316,7 +316,7 @@ Column {
     StudioButton {
         visible: gallery.importing
         primary: true
-        text: "Import and save"
+        text: gallery.studio.localized("Import and save")
         onClicked: {
             try {
                 const look = Looks.decode(importInput.text, gallery.studio.defaults);
@@ -340,7 +340,7 @@ Column {
     }
     Text {
         width: parent.width
-        text: gallery.cards ? "A card style covers only the card: material, its colours, edges, shadow and corners. Sections, charts and layout stay as they are." : "A look covers layout, charts, card and colours. Commands, ping hosts, devices, thresholds and placement stay as they are, so an imported look can never run anything."
+        text: gallery.cards ? gallery.studio.localized("A card style covers only the card: material, its colours, edges, shadow and corners. Sections, charts and layout stay as they are.") : gallery.studio.localized("A look covers layout, charts, card and colours. Commands, ping hosts, devices, thresholds and placement stay as they are, so an imported look can never run anything.")
         wrapMode: Text.WordWrap
         color: Theme.dim
         font.family: Theme.fontFamily

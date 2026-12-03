@@ -1,3 +1,4 @@
+import "../Sections.js" as Sections
 import QtQuick
 
 // A small tag: protocol, address kind, direction, exposure.
@@ -15,7 +16,7 @@ Rectangle {
     Text {
         id: label
         anchors.centerIn: parent
-        text: badge.text
+        text: Sections.translated(badge.theme, badge.text)
         color: badge.tint
         font.family: badge.theme.fontFamily
         font.pixelSize: 9

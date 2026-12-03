@@ -6,6 +6,7 @@ import "Sections.js" as Sections
 
 ColumnLayout {
     id: section
+    function localized(s) { return Sections.translated(cfg, s); }
 
     required property var monitor
     required property var cfg
@@ -27,7 +28,7 @@ ColumnLayout {
         id: fullLinks
         font.family: section.monitor.fontFamily
         font.pixelSize: Math.round(10 * section.monitor.textScale)
-        text: (section.monitor.activeIface !== "" ? section.monitor.activeIface + " ▾" : "") + "○ connections⧉ window"
+        text: (section.monitor.activeIface !== "" ? section.monitor.activeIface + " ▾" : "") + section.localized("○ connections⧉ window")
     }
     readonly property bool shortLinks: fullLinks.advanceWidth + 20 > header.room
 
@@ -68,7 +69,7 @@ ColumnLayout {
                     model: section.monitor.availableIfaces
                     QQC2.MenuItem {
                         required property string modelData
-                        text: modelData === "auto" ? "Automatic" + (section.monitor.autoIface ? " · " + section.monitor.autoIface : "") : modelData
+                        text: modelData === "auto" ? section.localized("Automatic") + (section.monitor.autoIface ? " · " + section.monitor.autoIface : "") : modelData
                         checkable: true
                         checked: (section.cfg.networkInterface || "auto") === modelData
                         onTriggered: section.monitor.writeConfig("networkInterface", modelData)
@@ -79,7 +80,7 @@ ColumnLayout {
         Link {
             id: connectionsLink
             anchors.verticalCenter: parent.verticalCenter
-            text: (connections.opened ? "●" : "○") + (section.shortLinks ? "" : " connections")
+            text: (connections.opened ? "●" : "○") + (section.shortLinks ? "" : section.localized(" connections"))
             onActivated: {
                 if (connections.opened) {
                     connections.close();
@@ -91,7 +92,7 @@ ColumnLayout {
         }
         Link {
             anchors.verticalCenter: parent.verticalCenter
-            text: section.shortLinks ? "⧉" : "⧉ window"
+            text: section.shortLinks ? "⧉" : section.localized("⧉ window")
             onActivated: section.monitor.networkWindowRequested()
         }
         Text {

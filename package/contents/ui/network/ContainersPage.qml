@@ -64,14 +64,14 @@ Flickable {
             visible: Object.keys(view.engines).length === 0
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Neither docker nor podman is installed (or on the PATH of the desktop session)."
+            text: page.localized("Neither docker nor podman is installed (or on the PATH of the desktop session).")
             color: view.theme.dim
             font.family: view.theme.fontFamily
             font.pixelSize: 12
         }
         Text {
             visible: Object.keys(view.engines).length > 0 && view.list.length === 0 && Object.keys(view.engines).every(e => view.engines[e].error === "")
-            text: page.query ? "No container matches" : "No container is running"
+            text: page.query ? page.localized("No container matches") : page.localized("No container is running")
             color: view.theme.dim
             font.family: view.theme.fontFamily
             font.pixelSize: 12
@@ -157,7 +157,7 @@ Flickable {
                             capacity: view.net.seriesSize
                         }
                         Text {
-                            text: card.rate ? "↓ " + Format.speed(card.rate.rx) + "   ↑ " + Format.speed(card.rate.tx) + "   · " + Format.bytes(card.rate.totalRx) + " in, " + Format.bytes(card.rate.totalTx) + " out" : card.c.networks.indexOf("host") !== -1 ? "Host network: its traffic counts as this machine's" : "Traffic appears after the next stats read"
+                            text: card.rate ? "↓ " + Format.speed(card.rate.rx) + "   ↑ " + Format.speed(card.rate.tx) + "   · " + Format.bytes(card.rate.totalRx) + " in, " + Format.bytes(card.rate.totalTx) + " out" : card.c.networks.indexOf("host") !== -1 ? page.localized("Host network: its traffic counts as this machine's") : page.localized("Traffic appears after the next stats read")
                             color: card.rate ? view.theme.muted : view.theme.dim
                             font.family: view.theme.fontFamily
                             font.pixelSize: 11
@@ -187,7 +187,7 @@ Flickable {
                                 }
                                 NetBadge {
                                     theme: view.theme
-                                    text: port.open ? "OPEN TO NETWORK" : "THIS MACHINE ONLY"
+                                    text: port.open ? page.localized("OPEN TO NETWORK") : page.localized("THIS MACHINE ONLY")
                                     tint: port.open ? view.theme.warn : view.theme.ok
                                 }
                             }
@@ -220,8 +220,8 @@ Flickable {
         NetCard {
             theme: view.theme
             visible: view.networks.length > 0
-            title: "Networks"
-            subtitle: "bridge interface on this machine"
+            title: page.localized("Networks")
+            subtitle: page.localized("bridge interface on this machine")
             Layout.fillWidth: true
             ColumnLayout {
                 width: parent.width
