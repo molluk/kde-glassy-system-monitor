@@ -19,7 +19,7 @@ Item {
     readonly property bool footerShown: journalButtonShown || versionShown
     readonly property real footerContentHeight: Math.max(
         journalButtonShown ? Math.max(25, Math.round(26 * monitor.textScale)) : 0,
-        versionShown ? Math.max(12, Math.round(12 * monitor.textScale)) : 0
+        versionShown ? Math.max(14, Math.round(14 * monitor.textScale)) : 0
     )
     readonly property real footerHeight: footerShown ? footerContentHeight + gap : 0
     // Wallpaper item that glass materials blur; hosts without one leave it null.
@@ -571,7 +571,7 @@ Item {
             visible: view.journalButtonShown
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            width: view.versionShown ? Math.max(80, parent.width - versionLabel.implicitWidth - 12) : parent.width
+            width: view.versionShown ? Math.max(80, parent.width - versionMetrics.width - 14) : parent.width
             height: Math.max(25, Math.round(26 * view.monitor.textScale))
             radius: 6
             color: Qt.alpha(view.monitor.textColor, journalMouse.containsMouse ? 0.16 : 0.08)
@@ -598,15 +598,22 @@ Item {
             }
         }
 
+        TextMetrics {
+            id: versionMetrics
+            text: "v" + ProjectVersion.current
+            font.family: view.monitor.fontFamily
+            font.pixelSize: Math.max(8, Math.round(9 * view.monitor.textScale))
+        }
+
         TextEdit {
             id: versionLabel
             objectName: "widgetVersionLabel"
             visible: view.versionShown
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            width: implicitWidth
-            height: implicitHeight
-            text: "v" + ProjectVersion.current
+            width: versionMetrics.width + 2
+            height: versionMetrics.height
+            text: versionMetrics.text
             color: versionMouse.containsMouse ? view.monitor.textColor : Qt.alpha(view.monitor.textColor, 0.58)
             font.family: view.monitor.fontFamily
             font.pixelSize: Math.max(8, Math.round(9 * view.monitor.textScale))

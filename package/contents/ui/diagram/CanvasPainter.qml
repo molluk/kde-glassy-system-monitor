@@ -31,6 +31,19 @@ QtObject {
         return band > 0 && bands[band - 1] !== undefined ? bands[band - 1] : base;
     }
 
+    function cssColor(value, alpha) {
+        const c = Qt.color(value);
+        return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," +
+            Math.round(c.b * 255) + "," + Math.max(0, Math.min(1, c.a * alpha)) + ")";
+    }
+
+    function edgeGradient(ctx, a, b, base, fromBand, toBand, alpha) {
+        const gradient = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+        gradient.addColorStop(0, cssColor(bandColor(base, fromBand, true), alpha));
+        gradient.addColorStop(1, cssColor(bandColor(base, toBand, true), alpha));
+        return gradient;
+    }
+
     function drawIdleLine(ctx, left, width, height) {
         ctx.lineWidth = 1;
         ctx.strokeStyle = tint(textColor, 0.18);
@@ -89,6 +102,7 @@ QtObject {
     }
 
     // One series as line or area: gaps split it, bands recolour runs.
+    // Continuous bands (GPU load) use a per-edge gradient in the Canvas fallback.
     function drawSeries(ctx, s, xAt, yAt, height, smooth, glowPass) {
         const values = s.values;
         const n = values.length;
@@ -118,35 +132,70 @@ QtObject {
         for (const pts of segments) {
             if (pts.length < 2)
                 continue;
-            const pieces = runs(pts);
-            if (glow && s.glow && !glowPass && !bloom) {
-                ctx.lineWidth = s.width * 3.5;
+            if (s.blendBands) {
+                if (glow && s.glow && !glowPass && !bloom) {
+                    ctx.lineWidth = s.width * 3.5;
+                    for (let i = 0; i < pts.length - 1; i++) {
+                        ctx.strokeStyle = edgeGradient(ctx, pts[i], pts[i + 1], s.color, pts[i].band, pts[i + 1].band, 0.22);
+                        ctx.beginPath();
+                        trace(ctx, pts, i, i + 1, smooth);
+                        ctx.stroke();
+                    }
+                }
+                ctx.lineWidth = s.width;
+                for (let i = 0; i < pts.length - 1; i++) {
+                    ctx.strokeStyle = edgeGradient(ctx, pts[i], pts[i + 1], s.color, pts[i].band, pts[i + 1].band, 1);
+                    ctx.beginPath();
+                    trace(ctx, pts, i, i + 1, smooth);
+                    ctx.stroke();
+                }
+                if (s.fill > 0 && !glowPass) {
+                    for (let i = 0; i < pts.length - 1; i++) {
+                        const middle = (pts[i].band + pts[i + 1].band) * 0.5;
+                        const fillColor = bandColor(s.color, middle, true);
+                        ctx.beginPath();
+                        trace(ctx, pts, i, i + 1, smooth);
+                        ctx.lineTo(pts[i + 1].x, height);
+                        ctx.lineTo(pts[i].x, height);
+                        ctx.closePath();
+                        const g = ctx.createLinearGradient(0, 0, 0, height);
+                        g.addColorStop(0, tint(fillColor, s.fill));
+                        g.addColorStop(1, tint(fillColor, 0));
+                        ctx.fillStyle = g;
+                        ctx.fill();
+                    }
+                }
+            } else {
+                const pieces = runs(pts);
+                if (glow && s.glow && !glowPass && !bloom) {
+                    ctx.lineWidth = s.width * 3.5;
+                    for (const r of pieces) {
+                        ctx.strokeStyle = tint(bandColor(s.color, r.band, false), 0.22);
+                        ctx.beginPath();
+                        trace(ctx, pts, r.from, r.to, smooth);
+                        ctx.stroke();
+                    }
+                }
+                ctx.lineWidth = s.width;
                 for (const r of pieces) {
-                    ctx.strokeStyle = tint(bandColor(s.color, r.band, s.blendBands), 0.22);
+                    ctx.strokeStyle = bandColor(s.color, r.band, false);
                     ctx.beginPath();
                     trace(ctx, pts, r.from, r.to, smooth);
                     ctx.stroke();
                 }
-            }
-            ctx.lineWidth = s.width;
-            for (const r of pieces) {
-                ctx.strokeStyle = bandColor(s.color, r.band);
-                ctx.beginPath();
-                trace(ctx, pts, r.from, r.to, smooth);
-                ctx.stroke();
-            }
-            if (s.fill > 0 && !glowPass) {
-                for (const r of pieces) {
-                    ctx.beginPath();
-                    trace(ctx, pts, r.from, r.to, smooth);
-                    ctx.lineTo(pts[r.to].x, height);
-                    ctx.lineTo(pts[r.from].x, height);
-                    ctx.closePath();
-                    const g = ctx.createLinearGradient(0, 0, 0, height);
-                    g.addColorStop(0, tint(bandColor(s.color, r.band), s.fill));
-                    g.addColorStop(1, tint(bandColor(s.color, r.band), 0));
-                    ctx.fillStyle = g;
-                    ctx.fill();
+                if (s.fill > 0 && !glowPass) {
+                    for (const r of pieces) {
+                        ctx.beginPath();
+                        trace(ctx, pts, r.from, r.to, smooth);
+                        ctx.lineTo(pts[r.to].x, height);
+                        ctx.lineTo(pts[r.from].x, height);
+                        ctx.closePath();
+                        const g = ctx.createLinearGradient(0, 0, 0, height);
+                        g.addColorStop(0, tint(bandColor(s.color, r.band, false), s.fill));
+                        g.addColorStop(1, tint(bandColor(s.color, r.band, false), 0));
+                        ctx.fillStyle = g;
+                        ctx.fill();
+                    }
                 }
             }
         }

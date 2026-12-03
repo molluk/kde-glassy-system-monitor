@@ -205,7 +205,8 @@ vec4 lineSeries(vec2 p, float s, vec4 dst)
             continue;
         vec2 a = vec2(sampleX(n, j), yOf(va.x));
         vec2 b = vec2(sampleX(n, j + 1.0), yOf(vb.x));
-        float edgeBand = max(va.y, vb.y);
+        float edgeT = clamp((p.x - a.x) / max(b.x - a.x, 1e-6), 0.0, 1.0);
+        float edgeBand = blendBands ? mix(va.y, vb.y, edgeT) : max(va.y, vb.y);
         if (p.x >= a.x && p.x < b.x) {
             fillY = edgeY(a, b, p.x);
             fillBand = edgeBand;

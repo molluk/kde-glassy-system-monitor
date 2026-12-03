@@ -48,7 +48,8 @@ function loadBlend(cfg, percent) {
     var critical = Number(cfg.loadCrit || 90);
     if (critical <= start)
         return percent >= critical ? 1 : 0;
-    return Math.max(0, Math.min(1, (percent - start) / (critical - start)));
+    var linear = Math.max(0, Math.min(1, (percent - start) / (critical - start)));
+    return linear * linear * (3 - 2 * linear);
 }
 function loadBlendTint(cfg, base, percent) {
     if (!cfg.loadColors)
