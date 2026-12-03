@@ -77,7 +77,7 @@ NetDialog {
             width: parent.width
             spacing: 10
             Text {
-                text: "Network window settings"
+                text: page.localized("Network window settings")
                 color: popup.theme.text
                 font.family: popup.theme.fontFamily
                 font.pixelSize: 16
@@ -85,58 +85,58 @@ NetDialog {
             }
 
             Heading {
-                text: "Alerts"
+                text: page.localized("Alerts")
             }
             Toggle {
-                label: "A new app goes online"
-                detail: "Off by default. The first connection of an app never seen before (trusted apps stay quiet)."
+                label: page.localized("A new app goes online")
+                detail: page.localized("Off by default. The first connection of an app never seen before (trusted apps stay quiet).")
                 checked: popup.alerts.newApp
                 onToggled: on => popup.setAlert("newApp", on)
             }
             Toggle {
-                label: "A port opens to the network"
-                detail: "Something starts listening on an address other machines can reach."
+                label: page.localized("A port opens to the network")
+                detail: page.localized("Something starts listening on an address other machines can reach.")
                 checked: popup.alerts.openPort
                 onToggled: on => popup.setAlert("openPort", on)
             }
             Toggle {
-                label: "A VPN drops"
+                label: page.localized("A VPN drops")
                 checked: popup.alerts.vpnDown
                 onToggled: on => popup.setAlert("vpnDown", on)
             }
             Toggle {
-                label: "An app reaches its daily limit"
-                detail: "Set limits from an app's ⋯ menu on the Apps page."
+                label: page.localized("An app reaches its daily limit")
+                detail: page.localized("Set limits from an app's ⋯ menu on the Apps page.")
                 checked: popup.alerts.limit
                 onToggled: on => popup.setAlert("limit", on)
             }
             Toggle {
-                label: "Something looks dangerous"
-                detail: "A serious finding on the Threats page: a listed address, a mining pool, a program running from a temporary folder."
+                label: page.localized("Something looks dangerous")
+                detail: page.localized("A serious finding on the Threats page: a listed address, a mining pool, a program running from a temporary folder.")
                 checked: popup.alerts.threat
                 onToggled: on => popup.setAlert("threat", on)
             }
             Toggle {
-                label: "Desktop notifications"
-                detail: "Off by default. Through notify-send; off keeps alerts in the window's bell only."
+                label: page.localized("Desktop notifications")
+                detail: page.localized("Off by default. Through notify-send; off keeps alerts in the window's bell only.")
                 checked: popup.alerts.notify
                 onToggled: on => popup.setAlert("notify", on)
             }
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: popup.service.recordMode === "on" ? "Alerts come while the widget runs, also with this window closed." : "With \"Record: always\" off (History page), alerts only come while this window is open."
+                text: popup.service.recordMode === "on" ? page.localized("Alerts come while the widget runs, also with this window closed.") : "With \"Record: always\" off (History page), alerts only come while this window is open."
                 color: popup.theme.dim
                 font.family: popup.theme.fontFamily
                 font.pixelSize: 10
             }
 
             Heading {
-                text: "Browser sites"
+                text: page.localized("Browser sites")
             }
             Toggle {
-                label: "Match connections to open browser tabs"
-                detail: "Reads open tab addresses from Firefox- and Chromium-family session files: host names and titles only, kept in memory."
+                label: page.localized("Match connections to open browser tabs")
+                detail: page.localized("Reads open tab addresses from Firefox- and Chromium-family session files: host names and titles only, kept in memory.")
                 checked: popup.service.tabsEnabled
                 onToggled: on => popup.service.saveState({
                         tabs: on
@@ -144,12 +144,12 @@ NetDialog {
             }
 
             Heading {
-                text: "Password"
+                text: page.localized("Password")
             }
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: (popup.service.locked ? "The window asks for a password when it opens." : "No password: the window opens right away.") + " It locks the window only; the history files stay readable by your user account (they are private to it)."
+                text: (popup.service.locked ? page.localized("The window asks for a password when it opens.") : page.localized("No password: the window opens right away.")) + page.localized(" It locks the window only; the history files stay readable by your user account (they are private to it).")
                 color: popup.theme.dim
                 font.family: popup.theme.fontFamily
                 font.pixelSize: 10
@@ -173,7 +173,7 @@ NetDialog {
                         font.pixelSize: 12
                         Text {
                             visible: !pw.text
-                            text: popup.service.locked ? "New password" : "Password"
+                            text: popup.service.locked ? page.localized("New password") : page.localized("Password")
                             color: popup.theme.dim
                             font: pw.font
                         }
@@ -195,7 +195,7 @@ NetDialog {
                         font.pixelSize: 12
                         Text {
                             visible: !pw2.text
-                            text: "Again"
+                            text: page.localized("Again")
                             color: popup.theme.dim
                             font: pw2.font
                         }
@@ -204,9 +204,9 @@ NetDialog {
                 NetButton {
                     theme: popup.theme
                     primary: true
-                    text: popup.service.locked ? "Change" : "Set"
+                    text: popup.service.locked ? page.localized("Change") : page.localized("Set")
                     enabled: pw.text.length >= 4 && pw.text === pw2.text
-                    tooltip: "At least 4 characters, typed twice"
+                    tooltip: page.localized("At least 4 characters, typed twice")
                     onClicked: {
                         popup.service.setLock(pw.text);
                         pw.text = "";
@@ -217,7 +217,7 @@ NetDialog {
                 NetButton {
                     theme: popup.theme
                     visible: popup.service.locked
-                    text: "Remove"
+                    text: page.localized("Remove")
                     onClicked: {
                         popup.service.setLock("");
                         popup.lockMessage = "Password removed.";
@@ -233,13 +233,13 @@ NetDialog {
             }
 
             Heading {
-                text: "Trusted apps"
+                text: page.localized("Trusted apps")
             }
             Text {
                 visible: Object.keys(popup.service.trusted).length === 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: "None. Trust an app from its ⋯ menu: it gets a ✓ and raises no alerts."
+                text: page.localized("None. Trust an app from its ⋯ menu: it gets a ✓ and raises no alerts.")
                 color: popup.theme.dim
                 font.family: popup.theme.fontFamily
                 font.pixelSize: 10
@@ -253,7 +253,7 @@ NetDialog {
                         required property string modelData
                         theme: popup.theme
                         text: "✓ " + popup.service.trusted[modelData] + "  ✕"
-                        tooltip: "Stop trusting"
+                        tooltip: page.localized("Stop trusting")
                         onClicked: popup.service.trust({
                             key: modelData,
                             name: ""
@@ -263,13 +263,13 @@ NetDialog {
             }
 
             Heading {
-                text: "Daily limits"
+                text: page.localized("Daily limits")
             }
             Text {
                 visible: Object.keys(popup.service.limits).length === 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: "None. Set one from an app's ⋯ menu. Limits count the app's TCP traffic of the day and need the history (Record not off)."
+                text: page.localized("None. Set one from an app's ⋯ menu. Limits count the app's TCP traffic of the day and need the history (Record not off).")
                 color: popup.theme.dim
                 font.family: popup.theme.fontFamily
                 font.pixelSize: 10
@@ -313,7 +313,7 @@ NetDialog {
                     NetButton {
                         theme: popup.theme
                         text: "✕"
-                        tooltip: "Remove the limit"
+                        tooltip: page.localized("Remove the limit")
                         onClicked: popup.service.setLimit({
                             key: limitRow.modelData,
                             name: ""
@@ -324,7 +324,7 @@ NetDialog {
             NetButton {
                 Layout.alignment: Qt.AlignRight
                 theme: popup.theme
-                text: "Close"
+                text: page.localized("Close")
                 onClicked: popup.close()
             }
         }

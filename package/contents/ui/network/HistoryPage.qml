@@ -77,7 +77,7 @@ Flickable {
                 theme: view.theme
                 text: "◀"
                 enabled: view.kind !== "all"
-                tooltip: "Earlier (←)"
+                tooltip: page.localized("Earlier (←)")
                 onClicked: view.anchor = NetHistory.shift(view.kind, view.anchor, -1)
             }
             Text {
@@ -93,12 +93,12 @@ Flickable {
                 theme: view.theme
                 text: "▶"
                 enabled: view.p.canForward
-                tooltip: "Later (→)"
+                tooltip: page.localized("Later (→)")
                 onClicked: view.anchor = NetHistory.shift(view.kind, view.anchor, 1)
             }
             NetButton {
                 theme: view.theme
-                text: "Now"
+                text: page.localized("Now")
                 onClicked: view.go(view.kind)
             }
             Item {
@@ -123,7 +123,7 @@ Flickable {
             }
             NetButton {
                 theme: view.theme
-                text: "Clear…"
+                text: page.localized("Clear…")
                 enabled: view.service.historyWritable
                 onClicked: clearConfirm.open()
             }
@@ -141,15 +141,15 @@ Flickable {
             Layout.columnSpan: view.columns
             visible: view.service.historyError !== "" && !view.service.historyWritable
             theme: view.theme
-            text: "Start a new history"
+            text: page.localized("Start a new history")
             tooltip: "The unreadable files are kept as ….json.broken-<time>"
             onClicked: view.service.startFresh()
         }
 
         NetCard {
             theme: view.theme
-            title: view.kind === "day" ? "By hour" : view.kind === "week" || view.kind === "month" ? "By day" : "By month"
-            subtitle: "↓ " + Format.bytes(view.s.total["in"]) + "   ↑ " + Format.bytes(view.s.total.out) + "   · " + view.s.total.conns + " connections · " + view.s.total.days + (view.s.total.days === 1 ? " day recorded" : " days recorded")
+            title: view.kind === "day" ? page.localized("By hour") : view.kind === "week" || view.kind === "month" ? page.localized("By day") : page.localized("By month")
+            subtitle: "↓ " + Format.bytes(view.s.total["in"]) + "   ↑ " + Format.bytes(view.s.total.out) + "   · " + view.s.total.conns + page.localized(" connections · ") + view.s.total.days + (view.s.total.days === 1 ? page.localized(" day recorded") : page.localized(" days recorded"))
             fill: true
             Layout.columnSpan: view.columns
             Layout.fillWidth: true
@@ -167,7 +167,7 @@ Flickable {
             Text {
                 anchors.centerIn: parent
                 visible: view.kind === "day" && view.s.total.days > 0 && !(view.service.history.days[view.p.keys[0]] || {}).hours
-                text: "Hours are kept for the last " + NetHistory.FULL_DAYS + " days; older days keep their totals."
+                text: page.localized("Hours are kept for the last ") + NetHistory.FULL_DAYS + page.localized(" days; older days keep their totals.")
                 color: view.theme.dim
                 font.family: view.theme.fontFamily
                 font.pixelSize: 11
@@ -177,7 +177,7 @@ Flickable {
         NetCard {
             theme: view.theme
             title: "Apps"
-            subtitle: "bytes in + out"
+            subtitle: page.localized("bytes in + out")
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
             TopList {
@@ -194,8 +194,8 @@ Flickable {
         }
         NetCard {
             theme: view.theme
-            title: "Domains"
-            subtitle: "tab sites, else reverse DNS"
+            title: page.localized("Domains")
+            subtitle: page.localized("tab sites, else reverse DNS")
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
             TopList {
@@ -231,7 +231,7 @@ Flickable {
         NetCard {
             theme: view.theme
             title: "Interfaces"
-            subtitle: "all traffic, per link"
+            subtitle: page.localized("all traffic, per link")
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
             TopList {
@@ -311,15 +311,15 @@ Flickable {
     }
     Confirm {
         id: clearConfirm
-        title: "Clear the traffic history?"
-        text: "Every recorded day goes, and every history file with it."
+        title: page.localized("Clear the traffic history?")
+        text: page.localized("Every recorded day goes, and every history file with it.")
         action: "Clear history"
         onAccepted: view.service.clearHistory()
     }
     Confirm {
         id: sessionConfirm
-        title: "Keep the history in memory only?"
-        text: "Nothing is saved any more, and what was saved is deleted now. Recording goes on until the widget restarts."
+        title: page.localized("Keep the history in memory only?")
+        text: page.localized("Nothing is saved any more, and what was saved is deleted now. Recording goes on until the widget restarts.")
         action: "Stop saving"
         onAccepted: view.service.stopSaving()
     }

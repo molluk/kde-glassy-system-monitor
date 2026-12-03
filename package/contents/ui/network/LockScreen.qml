@@ -44,7 +44,7 @@ Rectangle {
         }
         Text {
             Layout.alignment: Qt.AlignHCenter
-            text: "The network window is locked"
+            text: page.localized("The network window is locked")
             color: lock.theme.text
             font.family: lock.theme.fontFamily
             font.pixelSize: 16
@@ -81,7 +81,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             theme: lock.theme
             primary: true
-            text: "Unlock"
+            text: page.localized("Unlock")
             onClicked: lock.tryUnlock()
         }
         Text {

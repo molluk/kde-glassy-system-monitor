@@ -41,15 +41,15 @@ NetDialog {
             font.weight: Font.DemiBold
         }
         Text {
-            text: popup.live ? (popup.live.rtt !== null && popup.live.rtt !== undefined ? "Round trip now " + popup.live.rtt.toFixed(1) + " ms · congestion window " + popup.live.cwnd + " segments" : "No round-trip time: UDP, or another user's socket") + (popup.live.via ? " · via " + popup.live.via : "") : ""
+            text: popup.live ? (popup.live.rtt !== null && popup.live.rtt !== undefined ? page.localized("Round trip now ") + popup.live.rtt.toFixed(1) + page.localized(" ms · congestion window ") + popup.live.cwnd + page.localized(" segments") : page.localized("No round-trip time: UDP, or another user's socket")) + (popup.live.via ? page.localized(" · via ") + popup.live.via : "") : ""
             color: popup.theme.muted
             font.family: popup.theme.fontFamily
             font.pixelSize: 11
         }
         NetCard {
             theme: popup.theme
-            title: "Latency"
-            subtitle: "this session"
+            title: page.localized("Latency")
+            subtitle: page.localized("this session")
             fill: true
             Layout.fillWidth: true
             Layout.preferredHeight: 170
@@ -70,9 +70,9 @@ NetDialog {
             NetButton {
                 theme: popup.theme
                 primary: true
-                text: popup.tracing ? "Tracing…" : "Trace route"
+                text: popup.tracing ? page.localized("Tracing…") : page.localized("Trace route")
                 enabled: !popup.tracing && !!popup.conn && Probes.safeIp(popup.conn.ip)
-                tooltip: "tracepath (or traceroute / mtr) to the address, up to 20 hops"
+                tooltip: page.localized("tracepath (or traceroute / mtr) to the address, up to 20 hops")
                 onClicked: popup.trace()
             }
             Text {
@@ -102,7 +102,7 @@ NetDialog {
                 }
                 Text {
                     Layout.preferredWidth: 150
-                    text: hop.modelData.ip || "* no reply"
+                    text: hop.modelData.ip || page.localized("* no reply")
                     color: hop.modelData.ip ? popup.page.kindColor(Probes.addressKind(hop.modelData.ip)) : popup.theme.dim
                     font.family: "monospace"
                     font.pixelSize: 11
@@ -126,7 +126,7 @@ NetDialog {
         NetButton {
             Layout.alignment: Qt.AlignRight
             theme: popup.theme
-            text: "Close"
+            text: page.localized("Close")
             onClicked: popup.close()
         }
     }

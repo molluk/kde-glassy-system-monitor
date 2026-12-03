@@ -91,7 +91,7 @@ NetDialog {
     contentItem: ColumnLayout {
         spacing: 12
         Text {
-            text: "Learn names from traffic"
+            text: page.localized("Learn names from traffic")
             color: popup.theme.text
             font.family: popup.theme.fontFamily
             font.pixelSize: 15
@@ -100,7 +100,7 @@ NetDialog {
         Text {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "tshark listens on all interfaces for a few seconds to DNS answers and to the server names apps ask for when a TLS or QUIC connection starts. The names go to the Domain column for this session; nothing is saved and no contents are read."
+            text: page.localized("tshark listens on all interfaces for a few seconds to DNS answers and to the server names apps ask for when a TLS or QUIC connection starts. The names go to the Domain column for this session; nothing is saved and no contents are read.")
             color: popup.theme.muted
             font.family: popup.theme.fontFamily
             font.pixelSize: 11
@@ -119,7 +119,7 @@ NetDialog {
                 theme: popup.theme
                 primary: true
                 enabled: popup.tools.tshark && !popup.running
-                text: popup.running ? "Listening… " + popup.left + " s" : "Listen"
+                text: popup.running ? page.localized("Listening… ") + popup.left + " s" : page.localized("Listen")
                 tooltip: "tshark -i any, DNS and TLS / QUIC client hellos only"
                 onClicked: popup.start()
             }
@@ -129,8 +129,8 @@ NetDialog {
             NetButton {
                 theme: popup.theme
                 visible: popup.tools.wireshark
-                text: "Open Wireshark ↗"
-                tooltip: "All interfaces, no filter"
+                text: page.localized("Open Wireshark ↗")
+                tooltip: page.localized("All interfaces, no filter")
                 onClicked: {
                     popup.page.wireshark("any", "", "all interfaces");
                     popup.close();
@@ -142,11 +142,11 @@ NetDialog {
             Layout.fillWidth: true
             visible: text !== ""
             theme: popup.theme
-            text: !popup.tools.tshark && !popup.net.demo ? "tshark is not installed. " + Wireshark.INSTALL_HELP : popup.error
+            text: !popup.tools.tshark && !popup.net.demo ? page.localized("tshark is not installed. ") + Wireshark.INSTALL_HELP : popup.error
         }
         Text {
             visible: !popup.running && popup.error === "" && (popup.dnsCount + popup.tlsCount > 0 || popup.found.length > 0)
-            text: popup.found.length + " addresses named · " + popup.dnsCount + " DNS answers · " + popup.tlsCount + " server names · " + popup.found.filter(f => f.fresh && f.app).length + " new for live connections"
+            text: popup.found.length + page.localized(" addresses named · ") + popup.dnsCount + page.localized(" DNS answers · ") + popup.tlsCount + page.localized(" server names · ") + popup.found.filter(f => f.fresh && f.app).length + page.localized(" new for live connections")
             color: popup.theme.dim
             font.family: popup.theme.fontFamily
             font.pixelSize: 10
@@ -201,7 +201,7 @@ NetDialog {
         }
         Text {
             visible: !popup.running && popup.error === "" && popup.found.length === 0 && popup.dnsCount + popup.tlsCount === 0 && popup.done
-            text: "Nothing heard: no new connections started while listening. Open a page or an app and listen again."
+            text: page.localized("Nothing heard: no new connections started while listening. Open a page or an app and listen again.")
             color: popup.theme.dim
             font.family: popup.theme.fontFamily
             font.pixelSize: 11
@@ -209,7 +209,7 @@ NetDialog {
         NetButton {
             Layout.alignment: Qt.AlignRight
             theme: popup.theme
-            text: "Close"
+            text: page.localized("Close")
             onClicked: popup.close()
         }
     }
