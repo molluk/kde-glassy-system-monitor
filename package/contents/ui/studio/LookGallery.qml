@@ -106,7 +106,9 @@ Column {
                 // Applying a preset resets appearance edits to the same values.
                 // Only notify the full preview when those values actually change.
                 readonly property string lookJson: JSON.stringify(Looks.apply(gallery.studio.draft, gallery.studio.defaults, modelData.s, gallery.cards))
-                readonly property var look: JSON.parse(lookJson)
+                // Keep the same preview object while the effective look is unchanged.
+                // Draft edits that a preset resets must not rebuild its chart inputs.
+                property var look: null
                 readonly property bool current: Looks.matches(gallery.studio.draft, gallery.studio.defaults, modelData.s, gallery.cards)
                 // Whether the tile is within a short way of the visible area.
                 readonly property bool near: {
@@ -128,11 +130,16 @@ Column {
                 property bool stale: true
                 property bool grabFailed: false
                 onLookJsonChanged: {
+                    look = JSON.parse(lookJson);
                     stale = true;
                     gallery.pump();
                 }
                 onNearChanged: gallery.pump()
-                Component.onCompleted: gallery.pump()
+                Component.onCompleted: {
+                    if (look === null)
+                        look = JSON.parse(lookJson);
+                    gallery.pump();
+                }
                 function grab() {
                     const scale = Screen.devicePixelRatio || 1;
                     const started = lookJson;
