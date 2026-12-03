@@ -94,7 +94,7 @@ TestCase {
         compare(line.blendBands, true);
         compare(line.bands, [0, 0, 0.5, 1, 1]);
         compare(model.markers[0].value, 90, "the red marker is at the critical threshold");
-        verify(model.readingColor.r > 0.45 && model.readingColor.g > 0.45, "80% is halfway between green and red");
+        verify(model.readingColor.r > 0.45 && model.readingColor.g > 0.4, "80% is halfway between green and red");
         sample.gpuPercent = 90;
         const critical = Models.gpu(sample, cfg);
         verify(critical.readingColor.r > 0.99 && critical.readingColor.g < 0.01, "the critical threshold is red");

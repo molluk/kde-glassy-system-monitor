@@ -45,9 +45,8 @@ function loadBlend(cfg, percent) {
     if (!cfg.loadColors || !isFinite(percent))
         return 0;
     var start = Number(cfg.loadWarn || 70);
-    var critical = Number(cfg.loadCrit || 90);
-    if (critical <= start)
-        return percent >= critical ? 1 : 0;
+    // Keep a non-zero transition range even if the two sliders are reversed.
+    var critical = Math.max(start + 1, Number(cfg.loadCrit || 90));
     var linear = Math.max(0, Math.min(1, (percent - start) / (critical - start)));
     return linear * linear * (3 - 2 * linear);
 }
