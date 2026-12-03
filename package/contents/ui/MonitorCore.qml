@@ -5,6 +5,7 @@ import "Format.js" as Format
 import "Probes.js" as Probes
 import "SensorConfig.js" as Sensors
 import "GpuTelemetry.js" as GpuTelemetry
+import "SectionModels.js" as SectionModels
 
 // Everything Glassy measures, with no UI and no desktop dependency. Hosts
 // supply the configuration (Plasma's KConfig map, or a plain object on
@@ -77,6 +78,9 @@ Item {
         remoteError = "";
         gpuTelemetryRows = [];
         gpuTemperatureHistories = ({});
+        gpuChartTemperatureHistory = [];
+        gpuChartVramTemperatureHistory = [];
+        _gpuHwmonAt = 0;
         _gpuTelemetryAt = 0;
         _gpuNotificationState = ({});
         // Readings from the other machine must not run into this one's.
@@ -1266,9 +1270,16 @@ Item {
     property real gpuPercent: 0
     property int gpuFreqMhz: 0
     property real gpuTemperature: -1
+    property real _gpuHwmonAt: 0
+    property var gpuChartTemperatureHistory: []
+    property var gpuChartVramTemperatureHistory: []
+    readonly property bool gpuChartCoreWanted: !!cfg.gpuChartShowTemperatureLine
+    readonly property bool gpuChartVramWanted: !!cfg.gpuChartShowVramTemperatureLine
+    onGpuChartCoreWantedChanged: if (!gpuChartCoreWanted) gpuChartTemperatureHistory = []
+    onGpuChartVramWantedChanged: if (!gpuChartVramWanted) gpuChartVramTemperatureHistory = []
     property real gpuFanPercent: -1
     property var gpuFanRpms: []
-    readonly property bool gpuThermalsWanted: !!cfg.gpuShowTemperature || !!cfg.gpuShowFans || !!cfg.gpuShowTempAlerts || !!cfg.gpuShowTempHistory
+    readonly property bool gpuThermalsWanted: !!cfg.gpuShowTemperature || !!cfg.gpuShowFans || !!cfg.gpuShowTempAlerts || !!cfg.gpuShowTempHistory || gpuChartCoreWanted
     // Extended telemetry is separate from the selected-card fast graph. The
     // slower batched probe is enabled only for consumers of these readings.
     property var gpuTelemetryRows: []
@@ -1278,8 +1289,8 @@ Item {
     readonly property bool gpuNotificationsEnabled: live && allowGpuNotifications && !!cfg.gpuShowTempAlerts && !!cfg.gpuNotifyOverheat
     onGpuNotificationsEnabledChanged: _gpuNotificationState = ({})
     readonly property var selectedGpuTelemetry: GpuTelemetry.selected(gpuTelemetryRows, gpuPciId, gpuCardPath)
-    readonly property bool gpuExtendedWanted: !!cfg.gpuShowPowerLimit || !!cfg.gpuShowAllCards || !!cfg.gpuShowMemoryClock || !!cfg.gpuShowExtraTemps || !!cfg.gpuShowTempHistory || !!cfg.gpuShowPcie || !!cfg.gpuShowTempAlerts
-    readonly property string gpuTelemetryCommand: GpuTelemetry.command(gpuPciId, gpuCardPath, gpuVendor, !!cfg.gpuShowAllCards, !!cfg.gpuShowExtraTemps)
+    readonly property bool gpuExtendedWanted: !!cfg.gpuShowPowerLimit || !!cfg.gpuShowAllCards || !!cfg.gpuShowMemoryClock || !!cfg.gpuShowExtraTemps || !!cfg.gpuShowTempHistory || !!cfg.gpuShowPcie || !!cfg.gpuShowTempAlerts || gpuChartVramWanted
+    readonly property string gpuTelemetryCommand: GpuTelemetry.command(gpuPciId, gpuCardPath, gpuVendor, !!cfg.gpuShowAllCards, !!cfg.gpuShowExtraTemps || gpuChartVramWanted)
     onGpuTelemetryCommandChanged: {
         if (gpuExtendedProbe)
             gpuExtendedProbe.cancel();
@@ -1440,6 +1451,9 @@ Item {
         // Drop the previous card's readings, so switching devices does not leave
         // a graph mixing two GPUs' history.
         core.gpuPercent = 0;
+        core.gpuChartTemperatureHistory = [];
+        core.gpuChartVramTemperatureHistory = [];
+        core._gpuHwmonAt = 0;
         core.gpuHistory = [];
         core.gpuFreqMhz = 0;
         if (!cfg.gpuShowAllCards) {
@@ -1606,6 +1620,7 @@ Item {
             if (!running)
                 return;
             const thermal = Probes.parseGpuHwmon(text);
+            core._gpuHwmonAt = Date.now();
             core.gpuTemperature = thermal.temperature;
             core.gpuFanPercent = -1;
             core.gpuFanRpms = thermal.fanRpms;
@@ -1700,6 +1715,24 @@ Item {
         return busyPct;
     }
 
+    // Both thermal histories use the existing GPU sample clock, including
+    // a gap for a missing reading. The slower memory probe is held only
+    // until its freshness window expires (no artificial zero/interpolation).
+    function appendGpuChartSample() {
+        const now = Date.now();
+        const extended = selectedGpuTelemetry;
+        const fresh = !live || (_gpuTelemetryAt > 0 && now - _gpuTelemetryAt <= Math.max(2000, _pollBase * 4) * 3);
+        const hwmonFresh = !live || (_gpuHwmonAt > 0 && now - _gpuHwmonAt <= _pollBase * 4 * 3);
+        const fastTemp = !live || gpuMode === "nvidia" || hwmonFresh ? gpuTemperature : -1;
+        const temp = fastTemp >= 0 ? fastTemp : fresh && extended ? extended.temperature : -1;
+        const vram = fresh && extended ? extended.memoryTemp : -1;
+        if (gpuChartCoreWanted)
+            gpuChartTemperatureHistory = SectionModels.appendThermalSample(gpuChartTemperatureHistory, gpuHistory.length, temp, Math.max(10, cfg.historySize || 60));
+        if (gpuChartVramWanted)
+            gpuChartVramTemperatureHistory = SectionModels.appendThermalSample(gpuChartVramTemperatureHistory, gpuHistory.length, vram, Math.max(10, cfg.historySize || 60));
+        gpuHistory = appendHistory(gpuHistory, gpuPercent);
+    }
+
     function parseGpuData(src, text) {
         // Split before trimming: a missing sysfs file yields an empty line, and
         // trimming the whole blob first would swallow it and shift every
@@ -1791,7 +1824,7 @@ Item {
                 core.gpuNoDataTicks++;
         }
 
-        core.gpuHistory = core.appendHistory(core.gpuHistory, core.gpuPercent);
+        core.appendGpuChartSample();
     }
 
     // ── Hardware Sensors state ────────────────────────────────────────────────

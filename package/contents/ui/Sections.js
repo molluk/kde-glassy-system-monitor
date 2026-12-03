@@ -1091,13 +1091,21 @@ var RU = {
     "GPU temperature warning": "Высокая температура ГП",
     "GPU temperature critical": "Критическая температура ГП",
     "Other GPUs": "Другие видеокарты",
-    "GPU core temperature": "Температура ядра ГП",
+    "GPU core temperature": "Температура ГП",
     "Peak": "Пик",
     "GPU load": "Загрузка ГП",
     "Logical CPU heatmap": "Карта загрузки потоков",
     "No other GPUs detected": "Других видеокарт не обнаружено",
     "GPU desktop notifications": "Системные уведомления о перегреве ГП",
-    "Notify on warning and critical temperature transitions using notify-send; no notifications from the preview.": "Уведомления при переходе через пороги через notify-send. Предпросмотр не отправляет уведомления."
+    "Notify on warning and critical temperature transitions using notify-send; no notifications from the preview.": "Уведомления при переходе через пороги через notify-send. Предпросмотр не отправляет уведомления.",
+    "GPU temperature line": "Линия температуры ГП",
+    "Overlay core temperature on the GPU load line or area chart.": "Накладывать температуру ядра на график загрузки ГП (линия или область).",
+    "VRAM temperature line": "Линия температуры VRAM",
+    "Overlay memory temperature when the driver reports a sensor; unavailable samples leave gaps.": "Накладывать температуру видеопамяти при наличии датчика; отсутствующие отсчёты оставляют разрывы.",
+    "GPU temperature line colour": "Цвет линии температуры ГП",
+    "VRAM temperature line colour": "Цвет линии температуры VRAM",
+    "Temperature chart maximum": "Максимум температурной шкалы",
+    "Upper bound in degrees Celsius, independent of the 0–100% load scale.": "Верхняя граница в градусах Цельсия, независимо от шкалы нагрузки 0–100%."
 };
 function translated(cfg, text) {
     if (cfg && cfg.interfaceLanguage === "ru" && Object.prototype.hasOwnProperty.call(RU, text))

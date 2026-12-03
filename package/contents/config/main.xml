@@ -582,6 +582,21 @@
         <entry name="gpuColor" type="String">
             <default>#ff6e40</default>
         </entry>
+        <entry name="gpuChartShowTemperatureLine" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="gpuChartShowVramTemperatureLine" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuTemperatureLineColor" type="String">
+            <default>#ffb347</default>
+        </entry>
+        <entry name="gpuVramTemperatureLineColor" type="String">
+            <default>#45caff</default>
+        </entry>
+        <entry name="gpuTemperatureChartMax" type="Int">
+            <default>100</default>
+        </entry>
         <entry name="gpuShowTemperature" type="Bool">
             <default>true</default>
         </entry>

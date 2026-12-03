@@ -219,23 +219,82 @@ function disk(m, cfg) {
     };
 }
 
+// Thermal histories have exactly the same sample positions as load.
+// Padding missing earlier samples prevents an enabled-late line from being
+// shifted to the left; null is encoded as a gap by both renderers.
+function validThermal(v) {
+    return typeof v === "number" && isFinite(v) && v >= 0 && v <= 200;
+}
+function appendThermalSample(history, loadLength, sample, limit) {
+    var length = Math.max(0, Math.min(loadLength, limit + 1));
+    var old = (history || []).slice(-length);
+    if (length === 0)
+        old = [];
+    while (old.length < length)
+        old.unshift(null);
+    old.push(validThermal(sample) ? sample : null);
+    return old.slice(-(limit + 1));
+}
+function thermalChartMax(cfg) {
+    var value = Number(cfg.gpuTemperatureChartMax);
+    return isFinite(value) && value >= 60 && value <= 150 ? value : 100;
+}
+function thermalChartValues(values, max) {
+    return (values || []).map(function(v) {
+        return validThermal(v) ? Math.min(100, v / max * 100) : null;
+    });
+}
+function thermalLast(values) {
+    return values && values.length ? values[values.length - 1] : null;
+}
+function thermalText(value) {
+    return validThermal(value) ? Math.round(value) + "°C" : "—";
+}
+function gpuThermalStyle(style) {
+    // These are line overlays, not extra bars, donut rings or meters.
+    return style === "line" || style === "area";
+}
 function gpu(m, cfg) {
     var tint = color(cfg, "gpuColor", "#ff6e40");
     var reading = m.gpuPercent.toFixed(1) + "%";
-    return loadChart(cfg, {
+    var maxTemp = thermalChartMax(cfg);
+    var thermal = [];
+    if (cfg.gpuChartShowTemperatureLine)
+        thermal.push({ key: "gpuTemperatureLine", label: Sections.translated(cfg, "GPU core temperature"), color: color(cfg, "gpuTemperatureLineColor", "#ffb347"), values: m.gpuChartTemperatureHistory || [] });
+    if (cfg.gpuChartShowVramTemperatureLine)
+        thermal.push({ key: "gpuVramTemperatureLine", label: Sections.translated(cfg, "VRAM temperature"), color: color(cfg, "gpuVramTemperatureLineColor", "#45caff"), values: m.gpuChartVramTemperatureHistory || [] });
+    var haveTemperature = thermal.some(function(t) { return !hidden(m, t.key) && t.values.some(validThermal); });
+    var dualTicks = Format.PERCENT_TICKS.map(function(t) {
+        return { value: t.value, grid: t.grid, text: t.text + " " + Math.round(t.value * maxTemp / 100) + "°C" };
+    });
+    var load = { key: "gpuLoadLine", label: Sections.translated(cfg, "GPU load"), value: reading, color: tint };
+    var result = loadChart(cfg, {
         title: Sections.title("gpu", cfg),
         reading: reading,
         readingColor: loadTint(cfg, tint, m.gpuPercent),
         maxValue: 100,
         ticks: Format.PERCENT_TICKS,
+        thermalTicks: haveTemperature ? dualTicks : Format.PERCENT_TICKS,
         centerText: reading,
         centerSubText: "gpu",
         series: function (style) {
             var scrolling = scrolls(style);
-            return [{ values: m.gpuHistory, value: m.gpuPercent, color: scrolling ? tint : loadTint(cfg, tint, m.gpuPercent), bands: scrolling ? loadBands(cfg, m.gpuHistory) : undefined, label: Sections.translated(cfg, "GPU"), text: reading }];
+            var overlays = gpuThermalStyle(style) && thermal.length > 0;
+            var list = [];
+            if (!overlays || !hidden(m, load.key))
+                list.push({ values: m.gpuHistory, value: m.gpuPercent, color: scrolling ? tint : loadTint(cfg, tint, m.gpuPercent), bands: scrolling ? loadBands(cfg, m.gpuHistory) : undefined, alpha: overlays ? dim(m, load.key) : 1, label: Sections.translated(cfg, "GPU"), text: reading });
+            if (overlays)
+                thermal.forEach(function(t) {
+                    if (!hidden(m, t.key) && t.values.some(validThermal))
+                        list.push({ values: thermalChartValues(t.values, maxTemp), color: t.color, alpha: dim(m, t.key), width: Math.max(1, Number(cfg.lineWidth || 2.2) * 0.8), fill: 0, glow: false, label: t.label, text: thermalText(thermalLast(t.values)) });
+                });
+            return list;
         },
-        legend: []
+        legend: thermal.length ? [load].concat(thermal.map(function(t) {
+            return { key: t.key, label: t.label, color: t.color, value: thermalText(thermalLast(t.values)) };
+        })) : []
     });
+    return result;
 }
 
 function custom(m, cfg) {

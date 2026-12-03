@@ -61,7 +61,7 @@ QtObject {
         m.gpuComputePercent = r.gpu;
         m.gpuDecPercent = 4;
         m.gpuEncPercent = 0;
-        m.gpuHistory = m.appendHistory(m.gpuHistory, r.gpu);
+        m.appendGpuChartSample();
         m.customValue = r.custom;
         m.customHistory = m.appendHistory(m.customHistory, r.custom);
         m.batteryPresent = true;
@@ -121,6 +121,8 @@ QtObject {
         m.diskReadHistory = list.map(r => r.rd);
         m.diskWriteHistory = list.map(r => r.wr);
         m.histories = m.targetList.map(() => list.map(r => r.ping));
+        m.gpuChartTemperatureHistory = m.cfg.gpuChartShowTemperatureLine ? list.map(r => Math.round(35 + r.gpu * 0.45)) : [];
+        m.gpuChartVramTemperatureHistory = m.cfg.gpuChartShowVramTemperatureLine ? list.map(r => Math.round(39 + r.gpu * 0.45)) : [];
         m.gpuHistory = list.map(r => r.gpu);
         m.customHistory = list.map(r => r.custom);
         m.batteryPowerHistory = list.map(r => r.watts);

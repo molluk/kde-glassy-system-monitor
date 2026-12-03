@@ -30,7 +30,7 @@ ColumnLayout {
         return reading;
     }
     readonly property var otherCards: cfg.gpuShowAllCards ? (monitor.gpuTelemetryRows || []).filter(r => r.id !== selectedReading.id) : []
-    readonly property real preferredHeight: header.implicitHeight + chart.wantedHeight + (enginesShown ? engines.implicitHeight : 0) + (details.visible ? details.implicitHeight + 4 : 0) + (otherGpuGroup.visible ? otherGpuGroup.implicitHeight + 4 : 0) + (sensorReadings.visible ? sensorReadings.implicitHeight + 4 : 0) + 12
+    readonly property real preferredHeight: header.implicitHeight + chart.wantedHeight + (thermalLegend.visible ? thermalLegend.implicitHeight + 4 : 0) + (enginesShown ? engines.implicitHeight : 0) + (details.visible ? details.implicitHeight + 4 : 0) + (otherGpuGroup.visible ? otherGpuGroup.implicitHeight + 4 : 0) + (sensorReadings.visible ? sensorReadings.implicitHeight + 4 : 0) + 12
     readonly property real minimumHeight: preferredHeight - chart.slack
     readonly property color dimText: Qt.rgba(ink.r, ink.g, ink.b, 0.55)
     readonly property var vendor: ({
@@ -96,13 +96,23 @@ ColumnLayout {
         sectionId: "gpu"
         clock: section.monitor.gpuClock
         maxValue: section.model.maxValue
-        ticks: section.model.ticks
+        ticks: SectionModels.gpuThermalStyle(style) ? section.model.thermalTicks : section.model.ticks
         markers: section.model.markers || []
         bands: section.model.bands || []
         gapColor: section.model.gapColor || "#ff4444"
         centerText: section.model.centerText
         centerSubText: section.model.centerSubText
         series: section.model.series(style)
+    }
+
+    Legend {
+        id: thermalLegend
+        Layout.fillWidth: true
+        visible: !!section.cfg.showLegend && SectionModels.gpuThermalStyle(chart.style) && section.model.legend.length > 0
+        monitor: section.monitor
+        ink: section.ink
+        indent: chart.plotLeft
+        entries: section.model.legend
     }
 
     // VRAM bar and engine shares, when the backend can tell.

@@ -337,6 +337,11 @@ var SECTIONS = [
     tab("gpu", "GPU", [
         title("gpuTitle", "GPU"),
         { k: "gpuDevice", type: "select", label: "Card", desc: "Automatic prefers a card that reports its load.", opts: "gpus" },
+        { k: "gpuChartShowTemperatureLine", type: "switch", label: "GPU temperature line", desc: "Overlay core temperature on the GPU load line or area chart." },
+        { k: "gpuChartShowVramTemperatureLine", type: "switch", label: "VRAM temperature line", desc: "Overlay memory temperature when the driver reports a sensor; unavailable samples leave gaps." },
+        { k: "gpuTemperatureLineColor", type: "color", label: "GPU temperature line colour", swatches: SWATCHES, when: function(s) { return s.gpuChartShowTemperatureLine; } },
+        { k: "gpuVramTemperatureLineColor", type: "color", label: "VRAM temperature line colour", swatches: SWATCHES, when: function(s) { return s.gpuChartShowVramTemperatureLine; } },
+        { k: "gpuTemperatureChartMax", type: "range", label: "Temperature chart maximum", desc: "Upper bound in degrees Celsius, independent of the 0–100% load scale.", min: 60, max: 150, step: 5, fmt: "celsius", when: function(s) { return s.gpuChartShowTemperatureLine || s.gpuChartShowVramTemperatureLine; } },
         { k: "gpuShowTemperature", type: "switch", label: "GPU temperature", desc: "Temperature of the selected GPU when the driver reports it." },
         { k: "gpuShowFans", type: "switch", label: "GPU fan speed", desc: "NVIDIA fan percentage or hardware fan RPM where available." },
         { k: "gpuShowPowerLimit", type: "switch", label: "GPU power and limit", desc: "Show measured power and the current enforced power limit." },

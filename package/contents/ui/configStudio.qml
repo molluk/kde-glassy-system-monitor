@@ -386,6 +386,16 @@ Kirigami.Page {
     property int cfg_gpuTempCritDefault
     property bool cfg_gpuShowPcie
     property bool cfg_gpuShowPcieDefault
+    property bool cfg_gpuChartShowTemperatureLine
+    property bool cfg_gpuChartShowTemperatureLineDefault
+    property bool cfg_gpuChartShowVramTemperatureLine
+    property bool cfg_gpuChartShowVramTemperatureLineDefault
+    property string cfg_gpuTemperatureLineColor
+    property string cfg_gpuTemperatureLineColorDefault
+    property string cfg_gpuVramTemperatureLineColor
+    property string cfg_gpuVramTemperatureLineColorDefault
+    property int cfg_gpuTemperatureChartMax
+    property int cfg_gpuTemperatureChartMaxDefault
     property var configKeys: []
     readonly property var draft: configValues(false)
     readonly property var defaults: configValues(true)

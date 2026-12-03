@@ -67,6 +67,8 @@ const monitor = {
             diskReadHistory: L.map(x => x.rd), diskWriteHistory: L.map(x => x.wr), diskReadSpeed: r.rd, diskWriteSpeed: r.wr,
             pingHistory: L.map(x => x.ping), lastPing: r.ping,
             gpuHistory: L.map(x => x.gpu), gpuPercent: r.gpu,
+            gpuChartTemperatureHistory: L.map(x => Math.round(35 + x.gpu * 0.45)),
+            gpuChartVramTemperatureHistory: L.map(x => Math.round(39 + x.gpu * 0.45)),
             customHistory: L.map(x => x.custom), customValue: r.custom,
             batteryPowerHistory: L.map(x => x.watts), batteryPowerW: -r.watts,
             // MonitorCore's names, so SectionModels reads this like the widget's core.
@@ -286,8 +288,8 @@ function modelSection(cfg, id, below = '', extra = '') {
     const model = SectionModels[id](m, cfg);
     const plotLeft = pl(cfg, id);
     return head(model.title, model.reading, model.readingColor || INK, extra) +
-        chartHTML(cfg, id, style => ({ ...model, series: model.series(style) })) + below(model, plotLeft) +
-        legend(cfg, plotLeft, model.legend) + (['cpu', 'gpu'].includes(id) ? sensorReadings(cfg, id) : '');
+        chartHTML(cfg, id, style => ({ ...model, ticks: id === 'gpu' && SectionModels.gpuThermalStyle(style) ? model.thermalTicks : model.ticks, series: model.series(style) })) + below(model, plotLeft) +
+        legend(cfg, plotLeft, id === 'gpu' && !SectionModels.gpuThermalStyle(styleFor(cfg, id)) ? [] : model.legend) + (['cpu', 'gpu'].includes(id) ? sensorReadings(cfg, id) : '');
 }
 // BarListSection in HTML: storage and processes. The rows go through the
 // widget's parsers and ranking with this card's settings, as DemoFeeder does.
