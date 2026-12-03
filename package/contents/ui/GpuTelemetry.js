@@ -39,7 +39,7 @@ function command(pci, cardPath, vendor, all, extraTemps) {
     var paths = all ? "/sys/class/drm/card[0-9]*" : card;
     if (paths) {
         out += "for d in " + paths + "; do c=$(basename \"$d\"); " +
-            "case \"$c\" in card[0-9]*) ;; *) continue;; esac; " +
+            "case \"$c\" in *-*) continue;; card[0-9]*) ;; *) continue;; esac; " +
             "v=$(cat \"$d/device/vendor\" 2>/dev/null) || continue; " +
             "p=$(basename \"$(readlink -f \"$d/device\" 2>/dev/null)\"); " +
             "printf 'D|%s|%s|%s\\n' \"$p\" \"$c\" \"$v\"; " +

@@ -1,6 +1,7 @@
 import QtQuick
 import "DemoData.js" as DemoData
 import "Probes.js" as Probes
+import "GpuTelemetry.js" as Telemetry
 
 // Plausible, always-moving readings for a MonitorCore with `live: false`:
 // the studio's Demo preview and the website screenshots. Everything goes in
@@ -40,6 +41,21 @@ QtObject {
         m.gpuFreqMhz = Math.round(1200 + r.gpu * 12);
         m.gpuTemperature = Math.round(35 + r.gpu * 0.45);
         m.gpuFanRpms = [{ label: "1", rpm: Math.round(r.gpu * 24) }];
+        m.gpuPciId = "0000:03:00.0";
+        const primary = Object.assign(Telemetry.empty(m.gpuPciId, "card0", "amd"), {
+            name: "AMD Radeon (demo)", util: r.gpu, temperature: m.gpuTemperature,
+            vramUsed: 5.2 * 1073741824, vramTotal: 16 * 1073741824,
+            fans: m.gpuFanRpms, power: 50 + r.gpu, limit: 180,
+            memoryClock: 1750, hotspot: m.gpuTemperature + 12, memoryTemp: m.gpuTemperature + 4,
+            pcieGen: 4, pcieWidth: 16
+        });
+        const secondary = Object.assign(Telemetry.empty("0000:04:00.0", "card1", "nvidia"), {
+            name: "NVIDIA (demo)", util: r.gpu / 2, temperature: 35 + r.gpu * 0.25,
+            vramUsed: 3 * 1073741824, vramTotal: 12 * 1073741824,
+            fanPercent: Math.round(r.gpu / 2), power: 35 + r.gpu / 2, limit: 170,
+            memoryClock: 6800, pcieGen: 3, pcieWidth: 8
+        });
+        m.applyGpuTelemetry(m.cfg.gpuShowAllCards ? [primary, secondary] : [primary]);
         m.gpuVramUsed = 5.2 * 1073741824;
         m.gpuVramTotal = 16 * 1073741824;
         m.gpuComputePercent = r.gpu;

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import "SectionModels.js" as SectionModels
 import "Format.js" as Format
 import "Sections.js" as Sections
+import "GpuTelemetry.js" as Telemetry
 
 ColumnLayout {
     id: section
@@ -16,8 +17,20 @@ ColumnLayout {
     // Shared with the website studio; see SectionModels.js.
     readonly property var model: SectionModels.gpu(monitor, cfg)
     readonly property bool enginesShown: !!cfg.gpuShowEngines && (monitor.gpuComputePercent >= 0 || monitor.gpuDecPercent >= 0 || monitor.gpuEncPercent >= 0 || monitor.gpuVramUsed >= 0)
-    readonly property bool thermalsShown: !!cfg.gpuShowTemperature || !!cfg.gpuShowFans
-    readonly property real preferredHeight: header.implicitHeight + chart.wantedHeight + (enginesShown ? engines.implicitHeight : 0) + (thermalsShown ? thermalRows.implicitHeight + 4 : 0) + (sensorReadings.visible ? sensorReadings.implicitHeight + 4 : 0) + 12
+    readonly property var selectedReading: {
+        const reported = monitor.selectedGpuTelemetry || Telemetry.empty("", "", monitor.gpuVendor);
+        const reading = Object.assign({}, reported);
+        // Prefer the fast selected-card poll. Extended readings are independent.
+        if (monitor.gpuTemperature >= 0)
+            reading.temperature = monitor.gpuTemperature;
+        if (monitor.gpuFanPercent >= 0)
+            reading.fanPercent = monitor.gpuFanPercent;
+        if (monitor.gpuFanRpms.length)
+            reading.fans = monitor.gpuFanRpms;
+        return reading;
+    }
+    readonly property var otherCards: cfg.gpuShowAllCards ? (monitor.gpuTelemetryRows || []).filter(r => r.id !== selectedReading.id) : []
+    readonly property real preferredHeight: header.implicitHeight + chart.wantedHeight + (enginesShown ? engines.implicitHeight : 0) + (details.visible ? details.implicitHeight + 4 : 0) + (otherGpuGroup.visible ? otherGpuGroup.implicitHeight + 4 : 0) + (sensorReadings.visible ? sensorReadings.implicitHeight + 4 : 0) + 12
     readonly property real minimumHeight: preferredHeight - chart.slack
     readonly property color dimText: Qt.rgba(ink.r, ink.g, ink.b, 0.55)
     readonly property var vendor: ({
@@ -174,48 +187,45 @@ ColumnLayout {
             }
         }
     }
-    ColumnLayout {
-        id: thermalRows
+    GpuDetails {
+        id: details
         Layout.fillWidth: true
         Layout.leftMargin: chart.plotLeft
-        visible: section.thermalsShown
-        spacing: 3
+        monitor: section.monitor
+        cfg: section.cfg
+        ink: section.ink
+        numbers: section.numbers
+        reading: section.selectedReading
+        history: section.monitor.gpuTemperatureHistories[reading.id] || []
+        showIdentity: !!section.cfg.gpuShowAllCards
+    }
+
+    ColumnLayout {
+        id: otherGpuGroup
+        Layout.fillWidth: true
+        visible: !!section.cfg.gpuShowAllCards && section.otherCards.length > 0
+        spacing: 5
+        Text {
+            Layout.fillWidth: true
+            text: Sections.translated(section.cfg, "Other GPUs")
+            color: section.ink
+            font.family: section.monitor.fontFamily
+            font.pixelSize: Math.round(11 * section.monitor.textScale)
+            font.bold: true
+        }
         Repeater {
-            model: {
-                const rows = [];
-                const m = section.monitor;
-                if (section.cfg.gpuShowTemperature)
-                    rows.push([Sections.translated(section.cfg, "Temperature"), m.gpuTemperature >= 0 ? m.gpuTemperature.toFixed(0) + "°C" : "—", m.gpuTemperature >= 85 ? "#ff6666" : m.gpuTemperature >= 70 ? "#ffaa22" : section.ink]);
-                if (section.cfg.gpuShowFans) {
-                    const fans = m.gpuFanRpms || [];
-                    if (m.gpuFanPercent >= 0)
-                        rows.push([Sections.translated(section.cfg, "Fan speed"), m.gpuFanPercent.toFixed(0) + "%", section.ink]);
-                    else if (fans.length)
-                        for (const fan of fans)
-                            rows.push([Sections.translated(section.cfg, "Fan ") + fan.label, fan.rpm + " RPM", section.ink]);
-                    else
-                        rows.push([Sections.translated(section.cfg, "Fan speed"), "—", section.ink]);
-                }
-                return rows;
-            }
-            RowLayout {
-                required property var modelData
+            model: section.otherCards.length
+            GpuDetails {
+                required property int index
                 Layout.fillWidth: true
-                Text {
-                    Layout.fillWidth: true
-                    font.family: section.monitor.fontFamily
-                    font.pixelSize: Math.round(10 * section.monitor.textScale)
-                    text: parent.modelData[0]
-                    color: section.dimText
-                    elide: Text.ElideRight
-                }
-                Text {
-                    font.family: section.monitor.fontFamily
-                    font.pixelSize: Math.round(10 * section.monitor.textScale)
-                    font.bold: true
-                    text: parent.modelData[1]
-                    color: section.numbers || parent.modelData[2]
-                }
+                monitor: section.monitor
+                cfg: section.cfg
+                ink: section.ink
+                numbers: section.numbers
+                reading: section.otherCards[index] || Telemetry.empty("", "", "")
+                history: section.monitor.gpuTemperatureHistories[reading.id] || []
+                showIdentity: true
+                showUsage: true
             }
         }
     }

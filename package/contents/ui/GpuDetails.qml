@@ -1,0 +1,182 @@
+import QtQuick
+import QtQuick.Layouts
+import "Sections.js" as Sections
+import "Format.js" as Format
+import "GpuTelemetry.js" as Telemetry
+
+// Selected card extras and independent summaries for additional devices.
+ColumnLayout {
+    id: details
+    required property var monitor
+    required property var cfg
+    required property var reading
+    required property color ink
+    property string numbers: ""
+    property var history: []
+    property bool showIdentity: false
+    property bool showUsage: false
+    readonly property real scaleText: monitor.textScale
+    readonly property color dim: Qt.rgba(ink.r, ink.g, ink.b, 0.62)
+    readonly property int alert: Telemetry.alertLevel(cfg, reading.temperature)
+    readonly property color thermalTint: alert === 2 ? "#ff6666" : alert === 1 ? "#ffaa44" : ink
+    function tr(label) { return Sections.translated(cfg, label); }
+    function value(n, decimals, unit) {
+        return n >= 0 ? Number(n).toFixed(decimals) + unit : "—";
+    }
+    function watts(n) { return value(n, 1, cfg.interfaceLanguage === "ru" ? " Вт" : " W"); }
+    function temp(n) { return value(n, 0, "°C"); }
+    function mhz(n) { return value(n, 0, cfg.interfaceLanguage === "ru" ? " МГц" : " MHz"); }
+    readonly property var rows: {
+        const a = [], r = reading;
+        if (showUsage && cfg.gpuShowEngines)
+            a.push(["VRAM", r.vramUsed >= 0 ? Format.bytes(r.vramUsed) + (r.vramTotal > 0 ? " / " + Format.bytes(r.vramTotal) : "") : "—", ink]);
+        if (cfg.gpuShowPowerLimit)
+            a.push([tr("Power / limit"), r.power >= 0 || r.limit >= 0 ? watts(r.power) + " / " + watts(r.limit) : "—", ink]);
+        if (cfg.gpuShowTemperature)
+            a.push([tr("Temperature"), temp(r.temperature), thermalTint]);
+        if (cfg.gpuShowFans) {
+            if (r.fanPercent >= 0)
+                a.push([tr("Fan speed"), value(r.fanPercent, 0, "%"), ink]);
+            else if (r.fans && r.fans.length)
+                for (const fan of r.fans)
+                    a.push([tr("Fan ") + fan.label, value(fan.rpm, 0, cfg.interfaceLanguage === "ru" ? " об/мин" : " RPM"), ink]);
+            else
+                a.push([tr("Fan speed"), "—", ink]);
+        }
+        if (cfg.gpuShowMemoryClock)
+            a.push([tr("Memory clock"), mhz(r.memoryClock), ink]);
+        if (cfg.gpuShowExtraTemps) {
+            a.push([tr("Hot Spot"), temp(r.hotspot), ink]);
+            a.push([tr("VRAM temperature"), temp(r.memoryTemp), ink]);
+        }
+        if (cfg.gpuShowPcie)
+            a.push(["PCIe", r.pcieGen >= 1 || r.pcieWidth >= 1 ? (r.pcieGen >= 1 ? "Gen " + r.pcieGen : "Gen —") + " ×" + (r.pcieWidth >= 1 ? r.pcieWidth : "—") : "—", ink]);
+        return a;
+    }
+    visible: showIdentity || showUsage || rows.length > 0 || !!cfg.gpuShowTempHistory || alert > 0
+    spacing: 3
+
+    RowLayout {
+        Layout.fillWidth: true
+        visible: details.showIdentity && details.reading.id !== ""
+        Text {
+            Layout.fillWidth: true
+            text: (details.reading.name || details.reading.vendor.toUpperCase() || "GPU") + " · " + details.reading.id
+            color: details.ink
+            font.family: details.monitor.fontFamily
+            font.pixelSize: Math.round(10 * details.scaleText)
+            font.bold: true
+            elide: Text.ElideRight
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: details.showUsage
+        spacing: 6
+        Text {
+            text: details.tr("GPU load")
+            font.family: details.monitor.fontFamily
+            font.pixelSize: Math.round(10 * details.scaleText)
+            color: details.dim
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 6
+            radius: 3
+            color: Qt.alpha(details.ink, 0.13)
+            Rectangle {
+                height: parent.height
+                width: parent.width * Math.max(0, Math.min(1, details.reading.util / 100))
+                radius: parent.radius
+                color: details.monitor.gpuColor
+            }
+        }
+        Text {
+            text: details.value(details.reading.util, 0, "%")
+            color: details.numbers || details.monitor.gpuColor
+            font.family: details.monitor.fontFamily
+            font.pixelSize: Math.round(10 * details.scaleText)
+            font.bold: true
+        }
+    }
+    Repeater {
+        model: details.rows.length
+        RowLayout {
+            id: metric
+            required property int index
+            readonly property var row: details.rows[index] || ["", "—", details.ink]
+            Layout.fillWidth: true
+            spacing: 6
+            Text {
+                Layout.fillWidth: true
+                text: metric.row[0]
+                color: details.dim
+                font.family: details.monitor.fontFamily
+                font.pixelSize: Math.round(10 * details.scaleText)
+                elide: Text.ElideRight
+            }
+            Text {
+                text: metric.row[1]
+                // Keep warning colours even when a custom number colour is set.
+                color: metric.row[2] !== details.ink ? metric.row[2] : details.numbers || details.ink
+                font.family: details.monitor.fontFamily
+                font.pixelSize: Math.round(10 * details.scaleText)
+                font.bold: true
+            }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: details.alert > 0
+        Text {
+            Layout.fillWidth: true
+            text: "⚠ " + details.tr(details.alert === 2 ? "GPU temperature critical" : "GPU temperature warning")
+            color: details.thermalTint
+            font.family: details.monitor.fontFamily
+            font.pixelSize: Math.round(10 * details.scaleText)
+            font.bold: true
+            wrapMode: Text.WordWrap
+        }
+        Text {
+            text: details.temp(details.reading.temperature)
+            color: details.thermalTint
+            font.family: details.monitor.fontFamily
+            font.pixelSize: Math.round(10 * details.scaleText)
+            font.bold: true
+        }
+    }
+    ColumnLayout {
+        Layout.fillWidth: true
+        visible: !!details.cfg.gpuShowTempHistory
+        spacing: 1
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                Layout.fillWidth: true
+                text: details.tr("Temperature history")
+                color: details.dim
+                font.family: details.monitor.fontFamily
+                font.pixelSize: Math.round(10 * details.scaleText)
+                elide: Text.ElideRight
+            }
+            Text {
+                readonly property var samples: details.history.filter(v => v !== null && v >= 0)
+                text: details.tr("Peak") + " " + (samples.length ? details.temp(Math.max.apply(null, samples)) : "—")
+                color: details.ink
+                font.family: details.monitor.fontFamily
+                font.pixelSize: Math.round(10 * details.scaleText)
+            }
+        }
+        GpuTemperatureChart {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.round(42 * details.scaleText)
+            values: details.history
+            sampleLimit: Number(details.cfg.historySize) || 60
+            thresholdsEnabled: !!details.cfg.gpuShowTempAlerts
+            warning: Telemetry.thresholds(details.cfg).warn
+            critical: Telemetry.thresholds(details.cfg).crit
+            tint: details.monitor.gpuColor
+            gridTint: details.dim
+        }
+    }
+}
