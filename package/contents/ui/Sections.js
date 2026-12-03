@@ -1095,7 +1095,9 @@ var RU = {
     "Peak": "Пик",
     "GPU load": "Загрузка ГП",
     "Logical CPU heatmap": "Карта загрузки потоков",
-    "No other GPUs detected": "Других видеокарт не обнаружено"
+    "No other GPUs detected": "Других видеокарт не обнаружено",
+    "GPU desktop notifications": "Системные уведомления о перегреве ГП",
+    "Notify on warning and critical temperature transitions using notify-send; no notifications from the preview.": "Уведомления при переходе через пороги через notify-send. Предпросмотр не отправляет уведомления."
 };
 function translated(cfg, text) {
     if (cfg && cfg.interfaceLanguage === "ru" && Object.prototype.hasOwnProperty.call(RU, text))

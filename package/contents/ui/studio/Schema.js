@@ -345,6 +345,7 @@ var SECTIONS = [
         { k: "gpuShowExtraTemps", type: "switch", label: "GPU Hot Spot and VRAM temperatures", desc: "Show additional temperature sensors only when explicitly reported." },
         { k: "gpuShowTempHistory", type: "switch", label: "GPU temperature history", desc: "Show a bounded temperature chart for each displayed GPU." },
         { k: "gpuShowTempAlerts", type: "switch", label: "GPU temperature warnings", desc: "Highlight temperatures above the configured thresholds in the widget." },
+        { k: "gpuNotifyOverheat", type: "switch", label: "GPU desktop notifications", desc: "Notify on warning and critical temperature transitions using notify-send; no notifications from the preview.", when: function(s) { return s.gpuShowTempAlerts; } },
         { k: "gpuTempWarn", type: "range", label: "GPU warning temperature", desc: "Warning threshold for the reported GPU core temperature.", min: 40, max: 110, step: 1, fmt: "celsius", when: function(s) { return s.gpuShowTempAlerts; } },
         { k: "gpuTempCrit", type: "range", label: "GPU critical temperature", desc: "Critical threshold for the reported GPU core temperature.", min: 40, max: 110, step: 1, fmt: "celsius", when: function(s) { return s.gpuShowTempAlerts; } },
         { k: "gpuShowPcie", type: "switch", label: "GPU PCIe link", desc: "Show current PCIe generation and lane width, where available." },
@@ -524,6 +525,10 @@ function rowValue(row, s) {
 function rowPatch(row, value, state) {
     if (row.set)
         return row.set(value, state);
+    if (row.k === "gpuTempWarn" && Number(value) > Number(state.gpuTempCrit || 85))
+        return { gpuTempWarn: value, gpuTempCrit: value };
+    if (row.k === "gpuTempCrit" && Number(value) < Number(state.gpuTempWarn || 75))
+        return { gpuTempCrit: value, gpuTempWarn: value };
     var patch = {};
     patch[row.k] = value;
     return patch;

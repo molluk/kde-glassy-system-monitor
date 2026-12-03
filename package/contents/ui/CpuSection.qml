@@ -132,6 +132,7 @@ ColumnLayout {
     }
     ColumnLayout {
         id: heatmap
+        objectName: "cpuHeatmap"
         Layout.fillWidth: true
         visible: !!section.cfg.showCpuHeatmap && section.monitor.corePercents.length > 0
         spacing: 3
@@ -168,7 +169,7 @@ ColumnLayout {
                         spacing: 0
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "CPU" + tile.index
+                            text: "CPU" + (tile.index + 1)
                             color: section.ink
                             font.family: section.monitor.fontFamily
                             font.pixelSize: Math.round(9 * section.monitor.textScale)

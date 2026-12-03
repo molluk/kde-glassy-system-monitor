@@ -226,6 +226,7 @@ ShellRoot {
 
     Shared.MonitorCore {
         id: core
+        allowGpuNotifications: true
         // One core for every card: it samples what any of them shows.
         cfg: Configuration.coreConfig(root.allCards)
         onScreen: true

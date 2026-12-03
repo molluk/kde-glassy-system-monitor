@@ -376,6 +376,8 @@ Kirigami.Page {
     property bool cfg_gpuShowExtraTempsDefault
     property bool cfg_gpuShowTempHistory
     property bool cfg_gpuShowTempHistoryDefault
+    property bool cfg_gpuNotifyOverheat
+    property bool cfg_gpuNotifyOverheatDefault
     property bool cfg_gpuShowTempAlerts
     property bool cfg_gpuShowTempAlertsDefault
     property int cfg_gpuTempWarn

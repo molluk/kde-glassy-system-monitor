@@ -24,6 +24,8 @@ Item {
     property bool active: true
     // False for a core fed by DemoFeeder: no daemon subscription, no commands.
     property bool live: true
+    // Only a real desktop host opts in; the settings preview never notifies.
+    property bool allowGpuNotifications: false
     property color systemAccent: "#3daee9"
     property color systemTextColor: "#eff0f1"
 
@@ -75,6 +77,8 @@ Item {
         remoteError = "";
         gpuTelemetryRows = [];
         gpuTemperatureHistories = ({});
+        _gpuTelemetryAt = 0;
+        _gpuNotificationState = ({});
         // Readings from the other machine must not run into this one's.
         osInfoSource.reset();
         osImageSource.reset();
@@ -1269,11 +1273,18 @@ Item {
     // slower batched probe is enabled only for consumers of these readings.
     property var gpuTelemetryRows: []
     property var gpuTemperatureHistories: ({})
+    property real _gpuTelemetryAt: 0
+    property var _gpuNotificationState: ({})
+    readonly property bool gpuNotificationsEnabled: live && allowGpuNotifications && !!cfg.gpuShowTempAlerts && !!cfg.gpuNotifyOverheat
+    onGpuNotificationsEnabledChanged: _gpuNotificationState = ({})
     readonly property var selectedGpuTelemetry: GpuTelemetry.selected(gpuTelemetryRows, gpuPciId, gpuCardPath)
     readonly property bool gpuExtendedWanted: !!cfg.gpuShowPowerLimit || !!cfg.gpuShowAllCards || !!cfg.gpuShowMemoryClock || !!cfg.gpuShowExtraTemps || !!cfg.gpuShowTempHistory || !!cfg.gpuShowPcie || !!cfg.gpuShowTempAlerts
     readonly property string gpuTelemetryCommand: GpuTelemetry.command(gpuPciId, gpuCardPath, gpuVendor, !!cfg.gpuShowAllCards, !!cfg.gpuShowExtraTemps)
     onGpuTelemetryCommandChanged: {
-        gpuExtendedProbe.cancel();
+        if (gpuExtendedProbe)
+            gpuExtendedProbe.cancel();
+        _gpuTelemetryAt = 0;
+        _gpuNotificationState = ({});
         gpuTelemetryRows = [];
         gpuTemperatureHistories = ({});
     }
@@ -1285,9 +1296,28 @@ Item {
     onGpuKeepTempHistoryChanged: if (!gpuKeepTempHistory)
         gpuTemperatureHistories = ({})
     function applyGpuTelemetry(rows) {
+        const now = Date.now();
+        rows = GpuTelemetry.withIntelUsage(rows, gpuTelemetryRows, _gpuTelemetryAt > 0 ? now - _gpuTelemetryAt : 0);
+        _gpuTelemetryAt = now;
         gpuTelemetryRows = rows;
         if (gpuKeepTempHistory)
             gpuTemperatureHistories = GpuTelemetry.nextHistory(gpuTemperatureHistories, rows, cfg.historySize);
+        if (gpuNotificationsEnabled) {
+            const result = GpuTelemetry.notificationTransitions(_gpuNotificationState, rows, cfg, now);
+            _gpuNotificationState = result.state;
+            for (const event of result.events) {
+                const title = Sections.translated(cfg, event.level === 2 ? "GPU temperature critical" : "GPU temperature warning");
+                const host = remoteHost ? remoteHost + " · " : "";
+                const body = (host + (event.row.name || event.row.vendor.toUpperCase() || "GPU") + " · " + event.row.id + " · " + event.row.temperature.toFixed(0) + "°C").replace(/[\x00-\x1f\x7f]/g, " ").slice(0, 200);
+                gpuNotifier.connectSource(OsFetch.shellCmd("timeout 5s notify-send -a 'Glassy System Monitor' -u " + (event.level === 2 ? "critical" : "normal") + " -- " + Probes.quote(title) + " " + Probes.quote(body) + " 2>/dev/null"));
+            }
+        }
+    }
+    CommandSource {
+        id: gpuNotifier
+        sourceComponent: core.commandSourceComponent
+        // Notifications are local even for remotely monitored hardware.
+        onNewData: function(sourceName, data) { gpuNotifier.disconnectSource(sourceName); }
     }
     ShellProbe {
         id: gpuExtendedProbe
@@ -1412,8 +1442,12 @@ Item {
         core.gpuPercent = 0;
         core.gpuHistory = [];
         core.gpuFreqMhz = 0;
-        core.gpuTelemetryRows = [];
-        core.gpuTemperatureHistories = ({});
+        if (!cfg.gpuShowAllCards) {
+            core.gpuTelemetryRows = [];
+            core.gpuTemperatureHistories = ({});
+            core._gpuTelemetryAt = 0;
+            core._gpuNotificationState = ({});
+        }
         core.gpuTemperature = -1;
         core.gpuFanPercent = -1;
         core.gpuFanRpms = [];
@@ -1426,6 +1460,7 @@ Item {
         core.gpuVramTotal = -1;
         core._gpuLastEngineNs = null;
         core._gpuLastRc6Ms = -1;
+        gpuDetectSource.reset();
         gpuDetectSource.connectSource(OsFetch.timeoutCommand(core._gpuEnumCmd));
     }
 

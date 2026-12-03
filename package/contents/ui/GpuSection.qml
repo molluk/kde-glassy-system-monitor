@@ -202,6 +202,7 @@ ColumnLayout {
 
     ColumnLayout {
         id: otherGpuGroup
+        objectName: "otherGpuGroup"
         Layout.fillWidth: true
         visible: !!section.cfg.gpuShowAllCards && section.otherCards.length > 0
         spacing: 5
@@ -235,5 +236,6 @@ ColumnLayout {
         monitor: section.monitor
         cfg: section.cfg
         targetSection: "gpu"
+        hideDefaultGpuPower: !!section.cfg.gpuShowPowerLimit && section.selectedReading.power >= 0
     }
 }

@@ -61,6 +61,7 @@ PlasmoidItem {
 
     MonitorCore {
         id: core
+        allowGpuNotifications: true
         cfg: plasmoid.configuration
         commandSourceComponent: Component {
             PlasmaCommandSource {}

@@ -24,7 +24,7 @@ function empty(id, card, vendor) {
     return { id: id, card: card || "", vendor: vendor || "", name: "", util: -1,
         vramUsed: -1, vramTotal: -1, temperature: -1, fanPercent: -1, fans: [],
         power: -1, limit: -1, memoryClock: -1, hotspot: -1, memoryTemp: -1,
-        pcieGen: -1, pcieWidth: -1 };
+        pcieGen: -1, pcieWidth: -1, rc6: -1 };
 }
 
 var NVIDIA_FIELDS = "pci.bus_id,name,utilization.gpu,memory.used,memory.total,temperature.gpu,fan.speed,power.draw,enforced.power.limit,clocks.current.memory,pcie.link.gen.current,pcie.link.width.current";
@@ -45,6 +45,7 @@ function command(pci, cardPath, vendor, all, extraTemps) {
             "printf 'D|%s|%s|%s\\n' \"$p\" \"$c\" \"$v\"; " +
             "for f in gpu_busy_percent mem_info_vram_used mem_info_vram_total current_link_speed current_link_width; do " +
             "[ -r \"$d/device/$f\" ] && printf 'S|%s|%s\\n' \"$f\" \"$(cat \"$d/device/$f\" 2>/dev/null)\"; done; " +
+            "[ ! -r \"$d/gt/gt0/rc6_residency_ms\" ] || printf 'S|rc6|%s\\n' \"$(cat \"$d/gt/gt0/rc6_residency_ms\" 2>/dev/null)\"; " +
             "if [ -r \"$d/device/pp_dpm_mclk\" ]; then awk '/\\*/ {print \"S|mclk|\" $0; exit}' \"$d/device/pp_dpm_mclk\" 2>/dev/null; fi; " +
             "for h in \"$d\"/device/hwmon/hwmon*; do [ -d \"$h\" ] || continue; hn=$(basename \"$h\"); " +
             "for f in \"$h\"/temp[0-9]*_input \"$h\"/temp[0-9]*_label \"$h\"/fan[0-9]*_input \"$h\"/power1_average \"$h\"/power1_input \"$h\"/power1_cap \"$h\"/freq[0-9]*_input \"$h\"/freq[0-9]*_label; do " +
@@ -130,6 +131,7 @@ function parse(text) {
                 row[field] = value;
         }
         set("util", number(data.gpu_busy_percent, 100));
+        set("rc6", number(data.rc6));
         set("vramUsed", number(data.mem_info_vram_used));
         set("vramTotal", number(data.mem_info_vram_total));
         set("pcieGen", linkGeneration(data.current_link_speed));
@@ -182,7 +184,7 @@ function thresholds(cfg) {
 }
 
 function alertLevel(cfg, value) {
-    if (!cfg.gpuShowTempAlerts || !(value >= 0))
+    if (!cfg.gpuShowTempAlerts || value === null || value === undefined || !(value >= 0))
         return 0;
     var t = thresholds(cfg);
     return value >= t.crit ? 2 : value >= t.warn ? 1 : 0;
@@ -201,4 +203,44 @@ function nextHistory(previous, rows, limit) {
 function heatColor(value) {
     var n = Math.max(0, Math.min(100, Number(value) || 0));
     return n >= 90 ? "#ff5263" : n >= 70 ? "#ff9f43" : n >= 40 ? "#e4cd65" : n >= 15 ? "#55bd9b" : "#347b72";
+}
+
+// Intel idle residency is cumulative. Diff only identical PCI devices,
+// never the first sample or a reset counter.
+function withIntelUsage(rows, previous, elapsedMs) {
+    return rows.map(function (row) {
+        if (row.vendor !== "intel" || row.util >= 0 || row.rc6 < 0 || !(elapsedMs > 0))
+            return row;
+        var old = previous.find(function (r) { return r.id === row.id; });
+        if (!old || old.rc6 < 0 || row.rc6 < old.rc6)
+            return row;
+        return Object.assign({}, row, { util: Math.min(100, Math.max(0, 100 * (1 - (row.rc6 - old.rc6) / elapsedMs))) });
+    });
+}
+
+// Notifications on threshold transitions, with 3°C hysteresis on recovery.
+// Escalation to critical bypasses the warning cooldown once; otherwise a
+// per-device five-minute cooldown prevents repeated notifications.
+function notificationTransitions(previous, rows, cfg, now) {
+    var state = {}, events = [], t = thresholds(cfg);
+    rows.forEach(function (row) {
+        var old = previous[row.id] || { level: 0, last: -1, lastLevel: 0 };
+        if (row.temperature < 0) {
+            state[row.id] = old;
+            return;
+        }
+        var level = alertLevel(cfg, row.temperature);
+        if (old.level === 2 && row.temperature > t.crit - 3)
+            level = 2;
+        else if (old.level >= 1 && level === 0 && row.temperature > t.warn - 3)
+            level = 1;
+        var next = { level: level, last: old.last, lastLevel: old.lastLevel };
+        if (level > old.level && (old.last < 0 || now - old.last >= 300000 || level > old.lastLevel)) {
+            events.push({ row: row, level: level });
+            next.last = now;
+            next.lastLevel = level;
+        }
+        state[row.id] = next;
+    });
+    return { state: state, events: events };
 }
