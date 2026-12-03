@@ -52,7 +52,7 @@ IFS=: read -r -a entries <<< "${QT_PLUGIN_PATH:-}:${QT_ADDITIONAL_PACKAGES_PREFI
 for entry in "${entries[@]}"; do
     [ -n "$entry" ] || continue
     dir="${entry%/lib/qt-6/plugins}/lib/qt-6/plugins"
-    dir="${dir/-dev\/lib\/\/lib}"
+    dir="${dir/-dev\/lib/\/lib}"
     case "${entry%%/lib/*}" in
         *-"$qt_version" | *-"$qt_version"-dev) [ -d "$dir" ] && plugins="$plugins:$dir" ;;
     esac
