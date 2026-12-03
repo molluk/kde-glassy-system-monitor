@@ -52,6 +52,12 @@ Rectangle {
     Component.onCompleted: updateLayoutMode()
     readonly property int inset: compact ? 10 : 20
 
+    function localized(text) {
+        return Sections.translated(draft, text);
+    }
+    function localizedOptions(options) {
+        return (options || []).map(o => Array.isArray(o) ? [o[0], localized(o[1]), ...o.slice(2)] : Object.assign({}, o, { label: localized(o.label) }));
+    }
     function selectTab(id) {
         id = Schema.resolveTab(id, draft);
         currentTabIndex = Math.max(0, Schema.TABS.findIndex(t => t.id === id));
@@ -206,7 +212,7 @@ Rectangle {
                         anchors.fill: searchInput
                         verticalAlignment: Text.AlignVCenter
                         visible: searchInput.text === ""
-                        text: "Search settings…"
+                        text: studioRoot.localized("Search settings…")
                         color: Theme.dim
                         font: searchInput.font
                     }
@@ -231,8 +237,8 @@ Rectangle {
                 StudioButton {
                     id: discardBtn
                     visible: studioRoot.canDiscard
-                    text: typeof i18n === "function" ? i18n("Discard") : "Discard"
-                    tooltip: "Discard changes not yet applied"
+                    text: studioRoot.localized("Discard")
+                    tooltip: studioRoot.localized("Discard changes not yet applied")
                     areaName: "discardSettings"
                     onClicked: studioRoot.discard()
                 }
@@ -293,7 +299,7 @@ Rectangle {
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: tab.modelData.label
+                                        text: studioRoot.localized(tab.modelData.label)
                                         color: tab.selected || tabArea.containsMouse ? Theme.text : Theme.muted
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 12
@@ -360,7 +366,7 @@ Rectangle {
                             model: studioRoot.subTabs
                             StudioButton {
                                 required property var modelData
-                                text: modelData.label
+                                text: studioRoot.localized(modelData.label)
                                 icon: modelData.icon
                                 compact: true
                                 primary: studioRoot.currentTab === modelData.id
@@ -370,8 +376,8 @@ Rectangle {
                         }
                         StudioButton {
                             visible: studioRoot.currentGroup === "sections"
-                            text: "+ More sections"
-                            tooltip: "Only switched-on sections are listed; switch more on under Layout"
+                            text: studioRoot.localized("+ More sections")
+                            tooltip: studioRoot.localized("Only switched-on sections are listed; switch more on under Layout")
                             compact: true
                             areaName: "moreSections"
                             onClicked: studioRoot.selectTab("layout")
@@ -436,7 +442,7 @@ Rectangle {
                         visible: studioRoot.ready && !studioRoot.anyResults
                         topPadding: 30
                         horizontalAlignment: Text.AlignHCenter
-                        text: "No settings match that search."
+                        text: studioRoot.localized("No settings match that search.")
                         color: Theme.dim
                         font.family: Theme.fontFamily
                         font.pixelSize: 12

@@ -67,7 +67,7 @@ ColumnLayout {
             font.family: section.monitor.fontFamily
             anchors.verticalCenter: parent.verticalCenter
             visible: section.monitor.gpuVendor === "" && section.monitor.gpuNoDataTicks > 3
-            text: "No GPU data"
+            text: Sections.translated(section.cfg, "No GPU data")
             color: section.dimText
             font.pixelSize: Math.round(10 * section.monitor.textScale)
         }
@@ -145,7 +145,7 @@ ColumnLayout {
         Row {
             spacing: 10
             Repeater {
-                model: [["Compute", section.monitor.gpuComputePercent], ["Decode", section.monitor.gpuDecPercent], ["Encode", section.monitor.gpuEncPercent]].filter(e => e[1] >= 0)
+                model: [[Sections.translated(section.cfg, "Compute"), section.monitor.gpuComputePercent], [Sections.translated(section.cfg, "Decode"), section.monitor.gpuDecPercent], [Sections.translated(section.cfg, "Encode"), section.monitor.gpuEncPercent]].filter(e => e[1] >= 0)
                 Row {
                     required property var modelData
                     readonly property bool busy: modelData[1] > 1
@@ -185,16 +185,16 @@ ColumnLayout {
                 const rows = [];
                 const m = section.monitor;
                 if (section.cfg.gpuShowTemperature)
-                    rows.push(["Temperature", m.gpuTemperature >= 0 ? m.gpuTemperature.toFixed(0) + "°C" : "—", m.gpuTemperature >= 85 ? "#ff6666" : m.gpuTemperature >= 70 ? "#ffaa22" : section.ink]);
+                    rows.push([Sections.translated(section.cfg, "Temperature"), m.gpuTemperature >= 0 ? m.gpuTemperature.toFixed(0) + "°C" : "—", m.gpuTemperature >= 85 ? "#ff6666" : m.gpuTemperature >= 70 ? "#ffaa22" : section.ink]);
                 if (section.cfg.gpuShowFans) {
                     const fans = m.gpuFanRpms || [];
                     if (m.gpuFanPercent >= 0)
-                        rows.push(["Fan speed", m.gpuFanPercent.toFixed(0) + "%", section.ink]);
+                        rows.push([Sections.translated(section.cfg, "Fan speed"), m.gpuFanPercent.toFixed(0) + "%", section.ink]);
                     else if (fans.length)
                         for (const fan of fans)
-                            rows.push(["Fan " + fan.label, fan.rpm + " RPM", section.ink]);
+                            rows.push([Sections.translated(section.cfg, "Fan ") + fan.label, fan.rpm + " RPM", section.ink]);
                     else
-                        rows.push(["Fan speed", "—", section.ink]);
+                        rows.push([Sections.translated(section.cfg, "Fan speed"), "—", section.ink]);
                 }
                 return rows;
             }

@@ -123,6 +123,9 @@ var SECTIONS = [
     tab("presets", "Card styles", [
         { id: "cardStyles", type: "looks", cards: true, full: true, label: "", desc: "card styles material you accent glass neon edge aurora paper save import export own material" }
     ]),
+    tab("layout", "Language", [
+        { k: "interfaceLanguage", type: "select", label: "Interface language", desc: "Interface language for this widget. Changes are previewed immediately.", opts: [["en", "English"], ["ru", "Русский"]] }
+    ]),
     tab("layout", "Sections", [
         { id: "sections", type: "sections", full: true, label: "What the widget shows", desc: "Switch sections on, drag them into order by the grip, and give each chart section its own size and style. One widget shows them all; a panel pill shows the first, or the ones picked under Layout › In a panel." },
         { k: "density", type: "seg", label: "Spacing", desc: "Room around and between sections.", opts: [["compact", "Compact"], ["normal", "Normal"], ["roomy", "Roomy"]] },
@@ -526,7 +529,8 @@ function rowVisible(row, section, s, env, query) {
         return false;
     if (row.when && !row.when(s, env))
         return false;
-    return query === "" || searchText(row, section).indexOf(query) !== -1;
+    var translatedText = [row.label, row.desc, section.title].map(function (t) { return Sections.translated(s, t || ""); }).join(" ").toLowerCase();
+    return query === "" || searchText(row, section).indexOf(query) !== -1 || translatedText.indexOf(query) !== -1;
 }
 
 // Per-section chart styles, "memory:donut,cpu:line" ⇄ { memory: "donut" }.

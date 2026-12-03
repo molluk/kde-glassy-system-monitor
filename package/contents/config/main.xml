@@ -5,6 +5,9 @@
       http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
     <kcfgfile name=""/>
     <group name="General">
+        <entry name="interfaceLanguage" type="String">
+            <default>en</default>
+        </entry>
         <entry name="sensorSelection" type="String">
             <default>{}</default>
         </entry>

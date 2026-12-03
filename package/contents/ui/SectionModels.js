@@ -73,7 +73,7 @@ function cpu(m, cfg) {
                     alpha: coreHover && m.hoveredLine !== "cpuTotal" ? 0.15 : 1,
                     // The cores would cover the fill and muddy the chart.
                     fill: cores && m.hoveredLine !== "cpuTotal" ? 0 : undefined,
-                    label: "CPU total", text: reading
+                    label: Sections.translated(cfg, "CPU total"), text: reading
                 });
             if (cores) {
                 // Gauges nest at most eight core rings inside the total.
@@ -98,7 +98,7 @@ function cpu(m, cfg) {
             }
             return list;
         },
-        legend: cores ? [] : [{ key: "cpuTotal", label: "Total", value: reading, color: tint }]
+        legend: cores ? [] : [{ key: "cpuTotal", label: Sections.translated(cfg, "Total"), value: reading, color: tint }]
     });
 }
 
@@ -117,13 +117,13 @@ function memory(m, cfg) {
             var list = [];
             // Swap first: behind RAM in line charts, inside it in gauges.
             if (m.hasSwap && !hidden(m, "swap"))
-                list.push({ values: m.swapHistory, value: m.swapPercent, color: swap, alpha: dim(m, "swap"), width: Number(cfg.lineWidth || 2.2) * 0.8, fill: 0, glow: false, label: "Swap", text: m.swapUsedGiB.toFixed(1) + " GiB" });
+                list.push({ values: m.swapHistory, value: m.swapPercent, color: swap, alpha: dim(m, "swap"), width: Number(cfg.lineWidth || 2.2) * 0.8, fill: 0, glow: false, label: Sections.translated(cfg, "Swap"), text: m.swapUsedGiB.toFixed(1) + " GiB" });
             if (!hidden(m, "ram"))
-                list.push({ values: m.memHistory, value: m.memPercent, color: scrolls(style) ? mem : loadTint(cfg, mem, m.memPercent), bands: scrolls(style) ? loadBands(cfg, m.memHistory) : undefined, alpha: dim(m, "ram"), label: "RAM", text: used });
+                list.push({ values: m.memHistory, value: m.memPercent, color: scrolls(style) ? mem : loadTint(cfg, mem, m.memPercent), bands: scrolls(style) ? loadBands(cfg, m.memHistory) : undefined, alpha: dim(m, "ram"), label: Sections.translated(cfg, "RAM"), text: used });
             // Gauges draw the first series as the outer ring.
             return scrolls(style) ? list : list.reverse();
         },
-        legend: [{ key: "ram", label: "RAM", value: used, color: mem }].concat(m.hasSwap ? [{ key: "swap", label: "Swap", value: m.swapPercent.toFixed(0) + "%", color: swap }] : [])
+        legend: [{ key: "ram", label: Sections.translated(cfg, "RAM"), value: used, color: mem }].concat(m.hasSwap ? [{ key: "swap", label: Sections.translated(cfg, "Swap"), value: m.swapPercent.toFixed(0) + "%", color: swap }] : [])
     });
 }
 
@@ -141,12 +141,12 @@ function network(m, cfg) {
         series: function () {
             var list = [];
             if (!hidden(m, "dl"))
-                list.push({ values: m.dlHistory, value: m.downloadSpeed, color: dl, alpha: dim(m, "dl"), label: "Download", text: Format.speed(m.downloadSpeed) });
+                list.push({ values: m.dlHistory, value: m.downloadSpeed, color: dl, alpha: dim(m, "dl"), label: Sections.translated(cfg, "Download"), text: Format.speed(m.downloadSpeed) });
             if (!hidden(m, "ul"))
-                list.push({ values: m.ulHistory, value: m.uploadSpeed, color: ul, alpha: dim(m, "ul"), label: "Upload", text: Format.speed(m.uploadSpeed) });
+                list.push({ values: m.ulHistory, value: m.uploadSpeed, color: ul, alpha: dim(m, "ul"), label: Sections.translated(cfg, "Upload"), text: Format.speed(m.uploadSpeed) });
             return list;
         },
-        legend: [{ key: "dl", label: "Download", value: Format.speed(m.downloadSpeed), color: dl }, { key: "ul", label: "Upload", value: Format.speed(m.uploadSpeed), color: ul }],
+        legend: [{ key: "dl", label: Sections.translated(cfg, "Download"), value: Format.speed(m.downloadSpeed), color: dl }, { key: "ul", label: Sections.translated(cfg, "Upload"), value: Format.speed(m.uploadSpeed), color: ul }],
         totals: [{ text: "↓ " + Format.bytes(m.sessionDlBytes), color: dl }, { text: "↑ " + Format.bytes(m.sessionUlBytes), color: ul }]
     };
 }
@@ -176,7 +176,7 @@ function ping(m, cfg) {
         bands: [warn, crit],
         gapColor: crit,
         centerText: reading,
-        centerSubText: "latency",
+        centerSubText: Sections.translated(cfg, "latency"),
         series: function (style) {
             return [{
                 values: history, value: Math.max(0, m.lastPing),
@@ -188,10 +188,10 @@ function ping(m, cfg) {
         },
         legend: [],
         stats: [
-            { label: "AVG", value: m.avgPing > 0 ? m.avgPing.toFixed(1) + " ms" : "— ms", color: "" },
-            { label: "JITTER", value: valid.length >= 2 ? m.jitter.toFixed(1) + " ms" : "— ms", color: m.jitter > (cfg.jitterThreshold || 20) ? warn : "" },
-            { label: "LOSS", value: m.lossPercent.toFixed(1) + "%", color: m.lossPercent > (cfg.lossThreshold || 5) ? crit : "" },
-            { label: "MIN / MAX", value: valid.length ? Math.min.apply(null, valid).toFixed(0) + " / " + Math.max.apply(null, valid).toFixed(0) + " ms" : "—", color: "" }
+            { label: Sections.translated(cfg, "AVG"), value: m.avgPing > 0 ? m.avgPing.toFixed(1) + " ms" : "— ms", color: "" },
+            { label: Sections.translated(cfg, "JITTER"), value: valid.length >= 2 ? m.jitter.toFixed(1) + " ms" : "— ms", color: m.jitter > (cfg.jitterThreshold || 20) ? warn : "" },
+            { label: Sections.translated(cfg, "LOSS"), value: m.lossPercent.toFixed(1) + "%", color: m.lossPercent > (cfg.lossThreshold || 5) ? crit : "" },
+            { label: Sections.translated(cfg, "MIN / MAX"), value: valid.length ? Math.min.apply(null, valid).toFixed(0) + " / " + Math.max.apply(null, valid).toFixed(0) + " ms" : "—", color: "" }
         ]
     };
 }
@@ -210,12 +210,12 @@ function disk(m, cfg) {
         series: function () {
             var list = [];
             if (!hidden(m, "diskRd"))
-                list.push({ values: m.diskReadHistory, value: m.diskReadSpeed, color: rd, alpha: dim(m, "diskRd"), label: "Read", text: Format.speed(m.diskReadSpeed) });
+                list.push({ values: m.diskReadHistory, value: m.diskReadSpeed, color: rd, alpha: dim(m, "diskRd"), label: Sections.translated(cfg, "Read"), text: Format.speed(m.diskReadSpeed) });
             if (!hidden(m, "diskWr"))
-                list.push({ values: m.diskWriteHistory, value: m.diskWriteSpeed, color: wr, alpha: dim(m, "diskWr"), label: "Write", text: Format.speed(m.diskWriteSpeed) });
+                list.push({ values: m.diskWriteHistory, value: m.diskWriteSpeed, color: wr, alpha: dim(m, "diskWr"), label: Sections.translated(cfg, "Write"), text: Format.speed(m.diskWriteSpeed) });
             return list;
         },
-        legend: [{ key: "diskRd", label: "Read", value: Format.speed(m.diskReadSpeed), color: rd }, { key: "diskWr", label: "Write", value: Format.speed(m.diskWriteSpeed), color: wr }]
+        legend: [{ key: "diskRd", label: Sections.translated(cfg, "Read"), value: Format.speed(m.diskReadSpeed), color: rd }, { key: "diskWr", label: Sections.translated(cfg, "Write"), value: Format.speed(m.diskWriteSpeed), color: wr }]
     };
 }
 
@@ -232,7 +232,7 @@ function gpu(m, cfg) {
         centerSubText: "gpu",
         series: function (style) {
             var scrolling = scrolls(style);
-            return [{ values: m.gpuHistory, value: m.gpuPercent, color: scrolling ? tint : loadTint(cfg, tint, m.gpuPercent), bands: scrolling ? loadBands(cfg, m.gpuHistory) : undefined, label: "GPU", text: reading }];
+            return [{ values: m.gpuHistory, value: m.gpuPercent, color: scrolling ? tint : loadTint(cfg, tint, m.gpuPercent), bands: scrolling ? loadBands(cfg, m.gpuHistory) : undefined, label: Sections.translated(cfg, "GPU"), text: reading }];
         },
         legend: []
     });
@@ -289,7 +289,7 @@ function processes(m, cfg) {
     var top = list.reduce(function (a, p) { return Math.max(a, byMemory ? p.memory : p.cpu); }, 0);
     return {
         title: Sections.title("processes", cfg),
-        reading: byMemory ? "by memory" : "by CPU",
+        reading: Sections.translated(cfg, byMemory ? "by memory" : "by CPU"),
         readingColor: "",
         empty: "Reading processes…",
         rows: list.map(function (p) {
@@ -343,10 +343,10 @@ function load(m, cfg) {
             { key: "load15", label: "15 min", value: l.load15.toFixed(2), color: tint }
         ],
         stats: [
-            { label: "UPTIME", value: l.uptime > 0 ? Format.duration(l.uptime) : "—", color: "" },
-            { label: "PER CPU", value: (l.load1 / l.cpus).toFixed(2), color: share >= 100 ? crit : "" },
-            { label: "RUNNING", value: String(l.running), color: "" },
-            { label: "TASKS", value: String(l.tasks), color: "" }
+            { label: Sections.translated(cfg, "UPTIME"), value: l.uptime > 0 ? Format.duration(l.uptime) : "—", color: "" },
+            { label: Sections.translated(cfg, "PER CPU"), value: (l.load1 / l.cpus).toFixed(2), color: share >= 100 ? crit : "" },
+            { label: Sections.translated(cfg, "RUNNING"), value: String(l.running), color: "" },
+            { label: Sections.translated(cfg, "TASKS"), value: String(l.tasks), color: "" }
         ]
     };
 }
@@ -465,23 +465,23 @@ function power(m, cfg, tab) {
     var batteryTint = batteryColor(m.batteryPercent);
     var fmtW = function (v) { return v.toFixed(v < 10 ? 1 : 0) + " W"; };
     if (tab === "battery")
-        return { maxValue: 100, ticks: Format.PERCENT_TICKS, series: [{ values: m.batteryPercentHistory || [], value: m.batteryPercent, color: batteryTint, fill: 0.3, label: "Battery", text: m.batteryPercent + "%" }], legend: [] };
+        return { maxValue: 100, ticks: Format.PERCENT_TICKS, series: [{ values: m.batteryPercentHistory || [], value: m.batteryPercent, color: batteryTint, fill: 0.3, label: Sections.translated(cfg, "Battery"), text: m.batteryPercent + "%" }], legend: [] };
     if (tab === "temp") {
         var temps = m.batteryTempHistory || [];
         var tmax = Math.max(50, Math.max.apply(null, [0].concat(temps)) * 1.15);
-        return { maxValue: tmax, ticks: Format.rangeTicks(tmax, function (v) { return v.toFixed(0) + "°C"; }), series: [{ values: temps, value: m.batteryTempC, color: tempColor(m.batteryTempC, 60), fill: 0.3, label: "Temp", text: m.batteryTempC.toFixed(0) + "°C" }], legend: [] };
+        return { maxValue: tmax, ticks: Format.rangeTicks(tmax, function (v) { return v.toFixed(0) + "°C"; }), series: [{ values: temps, value: m.batteryTempC, color: tempColor(m.batteryTempC, 60), fill: 0.3, label: Sections.translated(cfg, "Temp"), text: m.batteryTempC.toFixed(0) + "°C" }], legend: [] };
     }
     var flowH = m.batteryPresent ? m.batteryPowerHistory || [] : [];
     var loadH = m.hasPowerSensors ? m.powerLoadHistory || [] : [];
     var max = Math.max(10, Math.max.apply(null, [0].concat(flowH, loadH))) * 1.15;
     var series = [], legend = [];
     if (loadH.length && !hidden(m, "powerLoad")) {
-        series.push({ values: loadH, value: m.powerLoadW, color: loadTint, alpha: dim(m, "powerLoad"), fill: flowH.length ? 0 : 0.3, label: "Load", text: fmtW(m.powerLoadW) });
+        series.push({ values: loadH, value: m.powerLoadW, color: loadTint, alpha: dim(m, "powerLoad"), fill: flowH.length ? 0 : 0.3, label: Sections.translated(cfg, "Load"), text: fmtW(m.powerLoadW) });
     }
     if (flowH.length && !hidden(m, "powerFlow"))
-        series.push({ values: flowH, value: Math.abs(m.batteryPowerW), color: flow, alpha: dim(m, "powerFlow"), fill: 0.3, label: "Battery", text: fmtW(Math.abs(m.batteryPowerW)) });
+        series.push({ values: flowH, value: Math.abs(m.batteryPowerW), color: flow, alpha: dim(m, "powerFlow"), fill: 0.3, label: Sections.translated(cfg, "Battery"), text: fmtW(Math.abs(m.batteryPowerW)) });
     if (loadH.length)
-        legend.push({ key: "powerLoad", label: "Load", value: fmtW(m.powerLoadW), color: loadTint });
+        legend.push({ key: "powerLoad", label: Sections.translated(cfg, "Load"), value: fmtW(m.powerLoadW), color: loadTint });
     if (flowH.length)
         legend.push({ key: "powerFlow", label: m.batteryPowerW > 0.05 ? "Charging" : "Battery", value: fmtW(Math.abs(m.batteryPowerW)), color: flow });
     return { maxValue: max, ticks: Format.rangeTicks(max, fmtW), series: series, legend: legend.length > 1 ? legend : [] };
@@ -569,7 +569,7 @@ function pill(id, m, cfg) {
         out = m.batteryPresent
             ? { label: Sections.shortTitle(id, cfg), lines: [{ mark: m.batteryStatus === "Charging" ? "⚡" : "", text: m.batteryPercent + "%", color: charge }], sample: "100%", ratio: m.batteryPercent / 100, history: m.batteryPowerHistory, max: draw.maxValue, color: charge }
             : m.hasPowerSensors
-            ? { label: "Power", lines: [{ text: m.powerLoadW.toFixed(m.powerLoadW < 10 ? 1 : 0) + "W", color: color(cfg, "powerLoadColor", "#ffaa22") }], sample: "888W", ratio: -1, history: m.powerLoadHistory, max: draw.maxValue, color: color(cfg, "powerLoadColor", "#ffaa22") }
+            ? { label: Sections.translated(cfg, "Power"), lines: [{ text: m.powerLoadW.toFixed(m.powerLoadW < 10 ? 1 : 0) + "W", color: color(cfg, "powerLoadColor", "#ffaa22") }], sample: "888W", ratio: -1, history: m.powerLoadHistory, max: draw.maxValue, color: color(cfg, "powerLoadColor", "#ffaa22") }
             : { label: Sections.shortTitle(id, cfg), lines: [{ text: "—", color: "" }], sample: "100%", ratio: -1 };
         break;
     }

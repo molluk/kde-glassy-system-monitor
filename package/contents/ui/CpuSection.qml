@@ -98,7 +98,7 @@ ColumnLayout {
                     Text {
                         font.family: section.monitor.fontFamily
                         Layout.fillWidth: true
-                        text: "Core " + (coreItem.index + 1)
+                        text: Sections.translated(section.cfg, "Core ") + (coreItem.index + 1)
                         color: section.ink
                         opacity: coreItem.shown ? 0.7 : 0.35
                         font.pixelSize: Math.round(10 * section.monitor.textScale)

@@ -51,7 +51,7 @@ Item {
             spacing: 2
             Text {
                 width: parent.width
-                text: row.rowData.label || ""
+                text: row.studio.localized(row.rowData.label || "")
                 color: Theme.text
                 font.family: Theme.fontFamily
                 font.pixelSize: 12
@@ -61,7 +61,7 @@ Item {
             Text {
                 width: parent.width
                 visible: !!row.rowData.desc
-                text: row.rowData.desc || ""
+                text: row.studio.localized(row.rowData.desc || "")
                 color: Theme.muted
                 font.family: Theme.fontFamily
                 font.pixelSize: 11
@@ -154,7 +154,7 @@ Item {
             StudioSeg {
                 id: seg
                 anchors.right: row.stacked ? undefined : parent.right
-                options: row.rowData.opts
+                options: row.studio.localizedOptions(row.rowData.opts)
                 value: row.value
                 onActivated: value => row.commit(value)
             }
@@ -163,7 +163,7 @@ Item {
     Component {
         id: chipsComponent
         StudioChips {
-            options: row.rowData.opts
+            options: row.studio.localizedOptions(row.rowData.opts)
             value: row.value
             single: row.rowData.single === true
             onActivated: value => row.commit(value)
@@ -194,7 +194,7 @@ Item {
             StudioSelect {
                 id: select
                 anchors.right: row.stacked ? undefined : parent.right
-                options: typeof row.rowData.opts === "string" ? row.studio.dynamicOptions(row.rowData.opts, row.value) : row.rowData.opts
+                options: row.studio.localizedOptions(typeof row.rowData.opts === "string" ? row.studio.dynamicOptions(row.rowData.opts, row.value) : row.rowData.opts)
                 value: row.value
                 onChosen: value => row.commit(value)
             }
@@ -212,8 +212,8 @@ Item {
     Component {
         id: noteComponent
         StudioNote {
-            title: row.studio.env === "kde" ? "On Plasma" : "On Hyprland"
-            text: Schema.NOTES[row.rowData.note][row.studio.env] || ""
+            title: row.studio.localized(row.studio.env === "kde" ? "On Plasma" : "On Hyprland")
+            text: row.studio.localized(Schema.NOTES[row.rowData.note][row.studio.env] || "")
         }
     }
     Component {

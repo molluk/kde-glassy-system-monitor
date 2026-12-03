@@ -39,7 +39,7 @@ PlasmoidItem {
     property bool arranging: false
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
-            text: root.arranging ? "Stop arranging" : "Arrange sections"
+            text: Sections.translated(plasmoid.configuration, root.arranging ? "Stop arranging" : "Arrange sections")
             icon.name: "transform-move"
             visible: !root.isInPanel
             onTriggered: root.arranging = !root.arranging

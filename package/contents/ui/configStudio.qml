@@ -362,6 +362,8 @@ Kirigami.Page {
     property string cfg_powerTitle
     property string cfg_powerTitleDefault
 
+    property string cfg_interfaceLanguage
+    property string cfg_interfaceLanguageDefault
     property var configKeys: []
     readonly property var draft: configValues(false)
     readonly property var defaults: configValues(true)
