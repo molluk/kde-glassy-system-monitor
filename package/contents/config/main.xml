@@ -584,13 +584,13 @@
             <default>GPU</default>
         </entry>
         <entry name="gpuColor" type="String">
-            <default>#ff6e40</default>
+            <default>#e879f9</default>
         </entry>
         <entry name="gpuChartShowTemperatureLine" type="Bool">
             <default>true</default>
         </entry>
         <entry name="gpuChartShowVramTemperatureLine" type="Bool">
-            <default>false</default>
+            <default>true</default>
         </entry>
         <entry name="gpuTemperatureLineColor" type="String">
             <default>#ffb347</default>
