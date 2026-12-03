@@ -11,6 +11,16 @@ Kirigami.Page {
     implicitWidth: Kirigami.Units.gridUnit * 60
     implicitHeight: Kirigami.Units.gridUnit * 40
 
+    property bool cfg_gpuShowPstate
+    property bool cfg_gpuShowPstateDefault
+    property bool cfg_gpuShowClockReasons
+    property bool cfg_gpuShowClockReasonsDefault
+    property bool cfg_gpuShowMemoryUtil
+    property bool cfg_gpuShowMemoryUtilDefault
+    property bool cfg_gpuShowVramFree
+    property bool cfg_gpuShowVramFreeDefault
+    property bool cfg_gpuShowComputeProcesses
+    property bool cfg_gpuShowComputeProcessesDefault
     property bool cfg_gpuShowPcie
     property bool cfg_gpuShowPcieDefault
     property int cfg_gpuTempCrit

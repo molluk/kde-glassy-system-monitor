@@ -53,7 +53,9 @@ QtObject {
             name: "NVIDIA (demo)", util: r.gpu / 2, temperature: 35 + r.gpu * 0.25,
             vramUsed: 3 * 1073741824, vramTotal: 12 * 1073741824,
             fanPercent: Math.round(r.gpu / 2), power: 35 + r.gpu / 2, limit: 170,
-            memoryClock: 6800, pcieGen: 3, pcieWidth: 8
+            memoryClock: 6800, pcieGen: 3, pcieWidth: 8, pstate: "P2", memoryUtil: Math.round(r.gpu / 3),
+            vramFree: 9 * 1073741824, clockReasons: ["Software power cap"],
+            computeProcesses: [{pid: 1234, name: "llama-server (demo)", bytes: 3 * 1073741824}]
         });
         m.applyGpuTelemetry(m.cfg.gpuShowAllCards ? [primary, secondary] : [primary]);
         m.gpuVramUsed = 5.2 * 1073741824;

@@ -49,6 +49,25 @@ ColumnLayout {
             a.push([tr("Hot Spot"), temp(r.hotspot), ink]);
             a.push([tr("VRAM temperature"), temp(r.memoryTemp), ink]);
         }
+        if (cfg.gpuShowPstate)
+            a.push([tr("Performance state"), r.pstate || "—", ink]);
+        if (cfg.gpuShowClockReasons)
+            a.push([tr("Clock limit reasons"), r.clockReasons === null || r.clockReasons === undefined ? "—" : r.clockReasons.length ? r.clockReasons.map(x => tr(x)).join(", ") : tr("No active clock limits"), ink]);
+        if (cfg.gpuShowMemoryUtil)
+            a.push([tr("Memory controller"), value(r.memoryUtil, 0, "%"), ink]);
+        if (cfg.gpuShowVramFree)
+            a.push([tr("Free VRAM"), (r.vramFree >= 0 ? Format.bytes(r.vramFree) : "—") + " · " + value(Telemetry.vramPercent(r), 1, "%"), ink]);
+        if (cfg.gpuShowComputeProcesses) {
+            const list = r.computeProcesses;
+            if (!list || !list.length)
+                a.push([tr("Compute processes"), list ? tr("No compute processes") : "—", ink]);
+            else {
+                for (const proc of list.slice(0, 8))
+                    a.push([proc.name + " · " + proc.pid, proc.bytes >= 0 ? Format.bytes(proc.bytes) : "—", ink]);
+                if (list.length > 8)
+                    a.push([tr("More processes"), "+" + (list.length - 8), ink]);
+            }
+        }
         if (cfg.gpuShowPcie)
             a.push(["PCIe", r.pcieGen >= 1 || r.pcieWidth >= 1 ? (r.pcieGen >= 1 ? "Gen " + r.pcieGen : "Gen —") + " ×" + (r.pcieWidth >= 1 ? r.pcieWidth : "—") : "—", ink]);
         return a;
@@ -116,6 +135,8 @@ ColumnLayout {
                 elide: Text.ElideRight
             }
             Text {
+                Layout.maximumWidth: Math.max(50, details.width * 0.65)
+                wrapMode: Text.Wrap
                 text: metric.row[1]
                 // Keep warning colours even when a custom number colour is set.
                 color: metric.row[2] !== details.ink ? metric.row[2] : details.numbers || details.ink

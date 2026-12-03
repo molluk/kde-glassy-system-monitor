@@ -24,12 +24,13 @@ function empty(id, card, vendor) {
     return { id: id, card: card || "", vendor: vendor || "", name: "", util: -1,
         vramUsed: -1, vramTotal: -1, temperature: -1, fanPercent: -1, fans: [],
         power: -1, limit: -1, memoryClock: -1, hotspot: -1, memoryTemp: -1,
-        pcieGen: -1, pcieWidth: -1, rc6: -1 };
+        pcieGen: -1, pcieWidth: -1, rc6: -1, pstate: "", memoryUtil: -1, vramFree: -1, clockReasons: null, computeProcesses: null, uuid: "" };
 }
 
 var NVIDIA_FIELDS = "pci.bus_id,name,utilization.gpu,memory.used,memory.total,temperature.gpu,fan.speed,power.draw,enforced.power.limit,clocks.current.memory,pcie.link.gen.current,pcie.link.width.current";
 
-function command(pci, cardPath, vendor, all, extraTemps) {
+function command(pci, cardPath, vendor, all, extraTemps, diagnostics) {
+    diagnostics = diagnostics || {};
     var key = pciKey(pci);
     var card = /^\/sys\/class\/drm\/card\d+$/.test(cardPath || "") ? cardPath : "";
     if (!all && !key && !card)
@@ -60,6 +61,13 @@ function command(pci, cardPath, vendor, all, extraTemps) {
         // invalidate the standard utilization/power/clock query.
         if (extraTemps)
             out += "timeout -k 1s 4s nvidia-smi -q -d TEMPERATURE" + target + " 2>/dev/null | sed 's/^/Q|/'; ";
+        // Optional queries cannot invalidate the existing GPU load query.
+        if (diagnostics.state || diagnostics.memory || diagnostics.free || diagnostics.processes)
+            out += "timeout -k 1s 4s nvidia-smi --query-gpu=pci.bus_id,uuid,pstate,utilization.memory,memory.free --format=csv,noheader,nounits" + target + " 2>/dev/null | sed 's/^/X|/'; ";
+        if (diagnostics.reasons)
+            out += "timeout -k 1s 4s nvidia-smi -q -d PERFORMANCE" + target + " 2>/dev/null | sed 's/^/R|/'; ";
+        if (diagnostics.processes)
+            out += "if p=$(timeout -k 1s 4s nvidia-smi --query-compute-apps=gpu_uuid,pid,process_name,used_gpu_memory --format=csv,noheader,nounits" + target + " 2>/dev/null); then printf '%s\\n' \"$p\" | sed 's/^/P|/'; printf 'POK\\n'; fi; ";
         out += "fi; ";
     }
     return out;
@@ -75,7 +83,7 @@ function linkGeneration(value) {
 }
 
 function parse(text) {
-    var rows = {}, sys = {}, current = "", qid = "";
+    var rows = {}, sys = {}, current = "", qid = "", rid = "", processRows = [], processOk = false;
     function ensure(id, card, vendor) {
         if (!rows[id])
             rows[id] = empty(id, card, vendor);
@@ -109,6 +117,41 @@ function parse(text) {
                 if (v >= 0)
                     row[field] = (field === "vramUsed" || field === "vramTotal") ? v * 1048576 : v;
             });
+        } else if (line.indexOf("X|") === 0) {
+            var x = line.slice(2).split(",").map(function(s) { return s.trim(); });
+            var xid = pciKey(x[0]);
+            if (!xid || x.length < 5)
+                return;
+            var extra = ensure(xid, "", "nvidia");
+            extra.uuid = /^GPU-[0-9a-f-]+$/i.test(x[1]) ? x[1] : "";
+            extra.pstate = /^P\d{1,2}$/.test(x[2]) ? x[2] : "";
+            extra.memoryUtil = number(x[3], 100);
+            var free = number(x[4]);
+            extra.vramFree = free >= 0 ? free * 1048576 : -1;
+        } else if (line.indexOf("R|") === 0) {
+            var rawReason = line.slice(2).trim();
+            var device = /^GPU\s+(\S+)$/.exec(rawReason);
+            if (device) {
+                rid = pciKey(device[1]);
+                return;
+            }
+            var reason = /^(.+?)\s*:\s*(Active|Not Active)$/i.exec(rawReason);
+            var name = reason ? clockReasonLabel(reason[1]) : "";
+            if (rid && rows[rid] && name) {
+                if (rows[rid].clockReasons === null)
+                    rows[rid].clockReasons = [];
+                if (reason[2].toLowerCase() === "active" && rows[rid].clockReasons.indexOf(name) < 0)
+                    rows[rid].clockReasons.push(name);
+            }
+        } else if (line.indexOf("P|") === 0) {
+            var process = /^([^,]+),\s*(\d+),\s*(.*),\s*([^,]+)$/.exec(line.slice(2));
+            if (process && /^GPU-[0-9a-f-]+$/i.test(process[1].trim())) {
+                var memory = number(process[4]);
+                processRows.push({uuid: process[1].trim(), pid: Number(process[2]), name: process[3].trim().split("/").pop(),
+                    bytes: memory >= 0 ? memory * 1048576 : -1});
+            }
+        } else if (line.trim() === "POK") {
+            processOk = true;
         } else if (line.indexOf("Q|") === 0) {
             var raw = line.slice(2).trim();
             var gpu = /^GPU\s+(\S+)$/.exec(raw);
@@ -168,7 +211,14 @@ function parse(text) {
             }
         });
     });
-    return Object.keys(rows).sort().map(function (key) { return rows[key]; });
+    return Object.keys(rows).sort().map(function (key) {
+        var row = rows[key];
+        if (row.vendor !== "nvidia" && row.vramTotal > 0 && row.vramUsed >= 0 && row.vramUsed <= row.vramTotal)
+            row.vramFree = row.vramTotal - row.vramUsed;
+        if (processOk && row.uuid)
+            row.computeProcesses = processRows.filter(function(p) { return p.uuid === row.uuid; }).sort(function(a,b) { return b.bytes - a.bytes || a.pid - b.pid; });
+        return row;
+    });
 }
 
 function selected(rows, pci, path) {
@@ -243,4 +293,15 @@ function notificationTransitions(previous, rows, cfg, now) {
         state[row.id] = next;
     });
     return { state: state, events: events };
+}
+
+function clockReasonLabel(label) {
+    var names = {"gpu idle":"Idle","applications clocks setting":"Applications clocks",
+        "sw power cap":"Software power cap","hw slowdown":"Hardware slowdown","sync boost":"Sync boost",
+        "sw thermal slowdown":"Software thermal slowdown","hw thermal slowdown":"Hardware thermal slowdown",
+        "hw power brake slowdown":"Hardware power brake","display clock setting":"Display clocks"};
+    return names[String(label || "").trim().toLowerCase()] || "";
+}
+function vramPercent(row) {
+    return row.vramTotal > 0 && row.vramUsed >= 0 && row.vramUsed <= row.vramTotal ? row.vramUsed / row.vramTotal * 100 : -1;
 }

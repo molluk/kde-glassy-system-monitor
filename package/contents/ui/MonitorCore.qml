@@ -1289,8 +1289,9 @@ Item {
     readonly property bool gpuNotificationsEnabled: live && allowGpuNotifications && !!cfg.gpuShowTempAlerts && !!cfg.gpuNotifyOverheat
     onGpuNotificationsEnabledChanged: _gpuNotificationState = ({})
     readonly property var selectedGpuTelemetry: GpuTelemetry.selected(gpuTelemetryRows, gpuPciId, gpuCardPath)
-    readonly property bool gpuExtendedWanted: !!cfg.gpuShowPowerLimit || !!cfg.gpuShowAllCards || !!cfg.gpuShowMemoryClock || !!cfg.gpuShowExtraTemps || !!cfg.gpuShowTempHistory || !!cfg.gpuShowPcie || !!cfg.gpuShowTempAlerts || gpuChartVramWanted
-    readonly property string gpuTelemetryCommand: GpuTelemetry.command(gpuPciId, gpuCardPath, gpuVendor, !!cfg.gpuShowAllCards, !!cfg.gpuShowExtraTemps || gpuChartVramWanted)
+    readonly property bool gpuExtendedWanted: !!cfg.gpuShowPowerLimit || !!cfg.gpuShowAllCards || !!cfg.gpuShowMemoryClock || !!cfg.gpuShowExtraTemps || !!cfg.gpuShowTempHistory || !!cfg.gpuShowPcie || !!cfg.gpuShowTempAlerts || gpuChartVramWanted || gpuDiagnosticWanted
+    readonly property bool gpuDiagnosticWanted: !!cfg.gpuShowPstate || !!cfg.gpuShowClockReasons || !!cfg.gpuShowMemoryUtil || !!cfg.gpuShowVramFree || !!cfg.gpuShowComputeProcesses
+    readonly property string gpuTelemetryCommand: GpuTelemetry.command(gpuPciId, gpuCardPath, gpuVendor, !!cfg.gpuShowAllCards, !!cfg.gpuShowExtraTemps || gpuChartVramWanted, {state: !!cfg.gpuShowPstate, reasons: !!cfg.gpuShowClockReasons, memory: !!cfg.gpuShowMemoryUtil, free: !!cfg.gpuShowVramFree, processes: !!cfg.gpuShowComputeProcesses})
     onGpuTelemetryCommandChanged: {
         if (gpuExtendedProbe)
             gpuExtendedProbe.cancel();

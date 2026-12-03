@@ -353,6 +353,11 @@ var SECTIONS = [
         { k: "gpuNotifyOverheat", type: "switch", label: "GPU desktop notifications", desc: "Notify on warning and critical temperature transitions using notify-send; no notifications from the preview.", when: function(s) { return s.gpuShowTempAlerts; } },
         { k: "gpuTempWarn", type: "range", label: "GPU warning temperature", desc: "Warning threshold for the reported GPU core temperature.", min: 40, max: 110, step: 1, fmt: "celsius", when: function(s) { return s.gpuShowTempAlerts; } },
         { k: "gpuTempCrit", type: "range", label: "GPU critical temperature", desc: "Critical threshold for the reported GPU core temperature.", min: 40, max: 110, step: 1, fmt: "celsius", when: function(s) { return s.gpuShowTempAlerts; } },
+        { k: "gpuShowPstate", type: "switch", label: "GPU performance state", desc: "Show NVIDIA performance state (P-state)." },
+        { k: "gpuShowClockReasons", type: "switch", label: "GPU clock limit reasons", desc: "Show reported NVIDIA clock limit reasons; idle is not a thermal fault." },
+        { k: "gpuShowMemoryUtil", type: "switch", label: "GPU memory controller usage", desc: "Show NVIDIA memory controller utilization, not allocated VRAM." },
+        { k: "gpuShowVramFree", type: "switch", label: "Free VRAM and usage", desc: "Show available reported VRAM and percentage of total used." },
+        { k: "gpuShowComputeProcesses", type: "switch", label: "GPU compute processes", desc: "Show NVIDIA compute processes and allocated VRAM per device, up to eight rows." },
         { k: "gpuShowPcie", type: "switch", label: "GPU PCIe link", desc: "Show current PCIe generation and lane width, where available." },
         { k: "gpuShowEngines", type: "switch", label: "VRAM and engines", desc: "Compute, decode and encode shares where the driver reports them." },
         color("gpuColor", "Chart colour")
