@@ -305,3 +305,30 @@ function clockReasonLabel(label) {
 function vramPercent(row) {
     return row.vramTotal > 0 && row.vramUsed >= 0 && row.vramUsed <= row.vramTotal ? row.vramUsed / row.vramTotal * 100 : -1;
 }
+
+// Session statistics use an online mean and retain no unbounded sample list.
+// Power history is separate from temperature and uses the same slow poll.
+function metricSample(v) {
+    return typeof v === "number" && isFinite(v) && v >= 0 ? v : null;
+}
+function nextStats(previous, rows, field) {
+    var result = {};
+    rows.forEach(function(row) {
+        var old = previous[row.id] || null, v = metricSample(row[field]);
+        if (v === null) {
+            if (old) result[row.id] = old;
+            return;
+        }
+        var count = old ? old.count + 1 : 1;
+        result[row.id] = {count: count, min: old ? Math.min(old.min,v) : v,
+            max: old ? Math.max(old.max,v) : v, mean: old ? old.mean + (v-old.mean)/count : v};
+    });
+    return result;
+}
+function nextMetricHistory(previous, rows, limit, field) {
+    var out = {}, n = Math.max(10, Math.min(300, Number(limit) || 60));
+    rows.forEach(function(row) {
+        out[row.id] = (previous[row.id] || []).concat([metricSample(row[field])]).slice(-n);
+    });
+    return out;
+}

@@ -78,6 +78,9 @@ Item {
         remoteError = "";
         gpuTelemetryRows = [];
         gpuTemperatureHistories = ({});
+        gpuPowerHistories = ({});
+        gpuSessionTemperatureStats = ({});
+        gpuSessionPowerStats = ({});
         gpuChartTemperatureHistory = [];
         gpuChartVramTemperatureHistory = [];
         _gpuHwmonAt = 0;
@@ -1284,12 +1287,22 @@ Item {
     // slower batched probe is enabled only for consumers of these readings.
     property var gpuTelemetryRows: []
     property var gpuTemperatureHistories: ({})
+    property var gpuPowerHistories: ({})
+    property var gpuSessionTemperatureStats: ({})
+    property var gpuSessionPowerStats: ({})
+    readonly property bool gpuKeepThermalStats: !!cfg.gpuShowThermalStats
+    readonly property bool gpuKeepPowerHistory: !!cfg.gpuShowPowerHistory
+    onGpuKeepThermalStatsChanged: if (!gpuKeepThermalStats) gpuSessionTemperatureStats = ({})
+    onGpuKeepPowerHistoryChanged: if (!gpuKeepPowerHistory) {
+        gpuPowerHistories = ({});
+        gpuSessionPowerStats = ({});
+    }
     property real _gpuTelemetryAt: 0
     property var _gpuNotificationState: ({})
     readonly property bool gpuNotificationsEnabled: live && allowGpuNotifications && !!cfg.gpuShowTempAlerts && !!cfg.gpuNotifyOverheat
     onGpuNotificationsEnabledChanged: _gpuNotificationState = ({})
     readonly property var selectedGpuTelemetry: GpuTelemetry.selected(gpuTelemetryRows, gpuPciId, gpuCardPath)
-    readonly property bool gpuExtendedWanted: !!cfg.gpuShowPowerLimit || !!cfg.gpuShowAllCards || !!cfg.gpuShowMemoryClock || !!cfg.gpuShowExtraTemps || !!cfg.gpuShowTempHistory || !!cfg.gpuShowPcie || !!cfg.gpuShowTempAlerts || gpuChartVramWanted || gpuDiagnosticWanted
+    readonly property bool gpuExtendedWanted: !!cfg.gpuShowPowerLimit || !!cfg.gpuShowAllCards || !!cfg.gpuShowMemoryClock || !!cfg.gpuShowExtraTemps || !!cfg.gpuShowTempHistory || !!cfg.gpuShowPcie || !!cfg.gpuShowTempAlerts || gpuChartVramWanted || gpuDiagnosticWanted || gpuKeepThermalStats || gpuKeepPowerHistory
     readonly property bool gpuDiagnosticWanted: !!cfg.gpuShowPstate || !!cfg.gpuShowClockReasons || !!cfg.gpuShowMemoryUtil || !!cfg.gpuShowVramFree || !!cfg.gpuShowComputeProcesses
     readonly property string gpuTelemetryCommand: GpuTelemetry.command(gpuPciId, gpuCardPath, gpuVendor, !!cfg.gpuShowAllCards, !!cfg.gpuShowExtraTemps || gpuChartVramWanted, {state: !!cfg.gpuShowPstate, reasons: !!cfg.gpuShowClockReasons, memory: !!cfg.gpuShowMemoryUtil, free: !!cfg.gpuShowVramFree, processes: !!cfg.gpuShowComputeProcesses})
     onGpuTelemetryCommandChanged: {
@@ -1299,6 +1312,7 @@ Item {
         _gpuNotificationState = ({});
         gpuTelemetryRows = [];
         gpuTemperatureHistories = ({});
+        gpuPowerHistories = ({});
     }
     onGpuExtendedWantedChanged: if (!gpuExtendedWanted) {
         gpuTelemetryRows = [];
@@ -1314,6 +1328,12 @@ Item {
         gpuTelemetryRows = rows;
         if (gpuKeepTempHistory)
             gpuTemperatureHistories = GpuTelemetry.nextHistory(gpuTemperatureHistories, rows, cfg.historySize);
+        if (gpuKeepThermalStats)
+            gpuSessionTemperatureStats = GpuTelemetry.nextStats(gpuSessionTemperatureStats, rows, "temperature");
+        if (gpuKeepPowerHistory) {
+            gpuPowerHistories = GpuTelemetry.nextMetricHistory(gpuPowerHistories, rows, cfg.historySize, "power");
+            gpuSessionPowerStats = GpuTelemetry.nextStats(gpuSessionPowerStats, rows, "power");
+        }
         if (gpuNotificationsEnabled) {
             const result = GpuTelemetry.notificationTransitions(_gpuNotificationState, rows, cfg, now);
             _gpuNotificationState = result.state;
@@ -1460,6 +1480,9 @@ Item {
         if (!cfg.gpuShowAllCards) {
             core.gpuTelemetryRows = [];
             core.gpuTemperatureHistories = ({});
+            core.gpuPowerHistories = ({});
+            core.gpuSessionTemperatureStats = ({});
+            core.gpuSessionPowerStats = ({});
             core._gpuTelemetryAt = 0;
             core._gpuNotificationState = ({});
         }

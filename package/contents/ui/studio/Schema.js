@@ -358,6 +358,9 @@ var SECTIONS = [
         { k: "gpuShowMemoryUtil", type: "switch", label: "GPU memory controller usage", desc: "Show NVIDIA memory controller utilization, not allocated VRAM." },
         { k: "gpuShowVramFree", type: "switch", label: "Free VRAM and usage", desc: "Show available reported VRAM and percentage of total used." },
         { k: "gpuShowComputeProcesses", type: "switch", label: "GPU compute processes", desc: "Show NVIDIA compute processes and allocated VRAM per device, up to eight rows." },
+        { k: "gpuShowThermalStats", type: "switch", label: "GPU session temperature statistics", desc: "Show min, mean and max of available temperature samples in this monitoring session." },
+        { k: "gpuShowPowerHistory", type: "switch", label: "GPU power history", desc: "Show a separate power chart in watts and power statistics." },
+        { k: "gpuPowerHistoryColor", type: "color", label: "GPU power history colour", swatches: SWATCHES, when: function(s) { return s.gpuShowPowerHistory; } },
         { k: "gpuShowPcie", type: "switch", label: "GPU PCIe link", desc: "Show current PCIe generation and lane width, where available." },
         { k: "gpuShowEngines", type: "switch", label: "VRAM and engines", desc: "Compute, decode and encode shares where the driver reports them." },
         color("gpuColor", "Chart colour")

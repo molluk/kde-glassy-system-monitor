@@ -21,6 +21,12 @@ Kirigami.Page {
     property bool cfg_gpuShowVramFreeDefault
     property bool cfg_gpuShowComputeProcesses
     property bool cfg_gpuShowComputeProcessesDefault
+    property bool cfg_gpuShowThermalStats
+    property bool cfg_gpuShowThermalStatsDefault
+    property bool cfg_gpuShowPowerHistory
+    property bool cfg_gpuShowPowerHistoryDefault
+    property string cfg_gpuPowerHistoryColor
+    property string cfg_gpuPowerHistoryColorDefault
     property bool cfg_gpuShowPcie
     property bool cfg_gpuShowPcieDefault
     property int cfg_gpuTempCrit

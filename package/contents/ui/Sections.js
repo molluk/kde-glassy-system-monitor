@@ -1132,7 +1132,15 @@ var RU = {
     "Hardware thermal slowdown": "Температурное ограничение (аппаратное)",
     "Hardware power brake": "Аппаратное ограничение питания",
     "Display clocks": "Частоты дисплея",
-    "More processes": "Другие процессы"
+    "More processes": "Другие процессы",
+    "GPU session temperature statistics": "Статистика температуры GPU",
+    "Show min, mean and max of available temperature samples in this monitoring session.": "Минимум, среднее и максимум доступных отсчётов температуры за текущий сеанс.",
+    "GPU power history": "История мощности GPU",
+    "Show a separate power chart in watts and power statistics.": "Отдельный график в ваттах и статистика мощности.",
+    "GPU power history colour": "Цвет графика мощности GPU",
+    "Session temperature min / avg / max": "Температура мин / сред / макс",
+    "Session power min / avg / max": "Мощность мин / сред / макс",
+    "Power history": "История мощности"
 };
 function translated(cfg, text) {
     if (cfg && cfg.interfaceLanguage === "ru" && Object.prototype.hasOwnProperty.call(RU, text))

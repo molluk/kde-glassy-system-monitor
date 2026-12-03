@@ -20,6 +20,15 @@
         <entry name="gpuShowComputeProcesses" type="Bool">
             <default>false</default>
         </entry>
+        <entry name="gpuShowThermalStats" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuShowPowerHistory" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuPowerHistoryColor" type="String">
+            <default>#ffca67</default>
+        </entry>
         <entry name="gpuShowPcie" type="Bool">
             <default>false</default>
         </entry>

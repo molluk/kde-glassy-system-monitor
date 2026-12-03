@@ -7,10 +7,12 @@ Canvas {
     property var values: []
     property int sampleLimit: 60
     property bool thresholdsEnabled: false
+    property real minimumTop: 110
     property real warning: 75
     property real critical: 85
     property color tint: "#ff6688"
     property color gridTint: "#888888"
+    onMinimumTopChanged: requestPaint()
     onValuesChanged: requestPaint()
     onSampleLimitChanged: requestPaint()
     onThresholdsEnabledChanged: requestPaint()
@@ -30,7 +32,7 @@ Canvas {
             return;
         const data = values || [];
         const valid = data.filter(v => v !== null && v >= 0);
-        const top = Math.max(110, critical + 5, valid.length ? Math.max.apply(null, valid) + 5 : 0);
+        const top = Math.max(minimumTop, thresholdsEnabled ? critical + 5 : 0, valid.length ? Math.max.apply(null, valid) * 1.05 : 0);
         const y = v => 1 + (h - 2) * (1 - Math.max(0, Math.min(1, v / top)));
         function line(value, color) {
             ctx.beginPath();

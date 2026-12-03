@@ -13,6 +13,10 @@ ColumnLayout {
     required property color ink
     property string numbers: ""
     property var history: []
+    readonly property var powerHistory: (monitor.gpuPowerHistories || {})[reading.id] || []
+    readonly property var tempStats: (monitor.gpuSessionTemperatureStats || {})[reading.id] || null
+    readonly property var powerStats: (monitor.gpuSessionPowerStats || {})[reading.id] || null
+    function statText(stats, formatter) { return stats ? [formatter(stats.min), formatter(stats.mean), formatter(stats.max)].join(" / ") : "—"; }
     property bool showIdentity: false
     property bool showUsage: false
     readonly property real scaleText: monitor.textScale
@@ -68,6 +72,10 @@ ColumnLayout {
                     a.push([tr("More processes"), "+" + (list.length - 8), ink]);
             }
         }
+        if (cfg.gpuShowThermalStats)
+            a.push([tr("Session temperature min / avg / max"), statText(tempStats, temp), ink]);
+        if (cfg.gpuShowPowerHistory)
+            a.push([tr("Session power min / avg / max"), statText(powerStats, watts), ink]);
         if (cfg.gpuShowPcie)
             a.push(["PCIe", r.pcieGen >= 1 || r.pcieWidth >= 1 ? (r.pcieGen >= 1 ? "Gen " + r.pcieGen : "Gen —") + " ×" + (r.pcieWidth >= 1 ? r.pcieWidth : "—") : "—", ink]);
         return a;
@@ -197,6 +205,36 @@ ColumnLayout {
             warning: Telemetry.thresholds(details.cfg).warn
             critical: Telemetry.thresholds(details.cfg).crit
             tint: details.monitor.gpuColor
+            gridTint: details.dim
+        }
+    }
+    ColumnLayout {
+        Layout.fillWidth: true
+        visible: !!details.cfg.gpuShowPowerHistory
+        spacing: 1
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                Layout.fillWidth: true
+                text: details.tr("Power history")
+                color: details.dim
+                font.family: details.monitor.fontFamily
+                font.pixelSize: Math.round(10 * details.scaleText)
+            }
+            Text {
+                text: details.watts(details.reading.power)
+                color: details.ink
+                font.family: details.monitor.fontFamily
+                font.pixelSize: Math.round(10 * details.scaleText)
+            }
+        }
+        GpuTemperatureChart {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.round(42 * details.scaleText)
+            values: details.powerHistory
+            sampleLimit: Math.max(10, Math.min(300, Number(details.cfg.historySize) || 60))
+            minimumTop: Math.max(10, details.reading.limit > 0 ? details.reading.limit : 50)
+            tint: details.cfg.gpuPowerHistoryColor || "#ffca67"
             gridTint: details.dim
         }
     }
