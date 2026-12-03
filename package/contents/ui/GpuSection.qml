@@ -88,6 +88,7 @@ ColumnLayout {
 
     MetricChart {
         id: chart
+        objectName: "gpuLoadChart"
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 40
@@ -107,6 +108,7 @@ ColumnLayout {
 
     Legend {
         id: thermalLegend
+        objectName: "gpuThermalLegend"
         Layout.fillWidth: true
         visible: !!section.cfg.showLegend && SectionModels.gpuThermalStyle(chart.style) && section.model.legend.length > 0
         monitor: section.monitor
