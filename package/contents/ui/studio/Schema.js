@@ -293,6 +293,7 @@ var SECTIONS = [
     tab("cpu", "CPU", [
         title("cpuTitle", "CPU"),
         color("cpuColor", "Chart colour"),
+        { k: "showCpuHeatmap", type: "switch", label: "CPU heatmap", desc: "Show a compact colour-coded tile for every logical CPU." },
         { k: "showCpuCoreUsage", type: "switch", label: "Per-core usage", desc: "Show the load percentage of every logical CPU, independently of chart lines." },
         { k: "showCpuCores", type: "switch", label: "Per-core lines", desc: "Every thread as a faint chart line. Click a core in the readout grid to hide its line." },
         { k: "coreColorsStr", type: "text", label: "Core colours", desc: "Comma-separated, reused in order for more cores.", when: function (s) { return s.showCpuCores; } }
@@ -338,6 +339,15 @@ var SECTIONS = [
         { k: "gpuDevice", type: "select", label: "Card", desc: "Automatic prefers a card that reports its load.", opts: "gpus" },
         { k: "gpuShowTemperature", type: "switch", label: "GPU temperature", desc: "Temperature of the selected GPU when the driver reports it." },
         { k: "gpuShowFans", type: "switch", label: "GPU fan speed", desc: "NVIDIA fan percentage or hardware fan RPM where available." },
+        { k: "gpuShowPowerLimit", type: "switch", label: "GPU power and limit", desc: "Show measured power and the current enforced power limit." },
+        { k: "gpuShowAllCards", type: "switch", label: "Monitor all GPUs", desc: "Keep the selected GPU as the main chart and show independent readings for other cards." },
+        { k: "gpuShowMemoryClock", type: "switch", label: "GPU memory clock", desc: "Show the reported memory clock in MHz, not the effective transfer rate." },
+        { k: "gpuShowExtraTemps", type: "switch", label: "GPU Hot Spot and VRAM temperatures", desc: "Show additional temperature sensors only when explicitly reported." },
+        { k: "gpuShowTempHistory", type: "switch", label: "GPU temperature history", desc: "Show a bounded temperature chart for each displayed GPU." },
+        { k: "gpuShowTempAlerts", type: "switch", label: "GPU temperature warnings", desc: "Highlight temperatures above the configured thresholds in the widget." },
+        { k: "gpuTempWarn", type: "range", label: "GPU warning temperature", desc: "Warning threshold for the reported GPU core temperature.", min: 40, max: 110, step: 1, fmt: "celsius", when: function(s) { return s.gpuShowTempAlerts; } },
+        { k: "gpuTempCrit", type: "range", label: "GPU critical temperature", desc: "Critical threshold for the reported GPU core temperature.", min: 40, max: 110, step: 1, fmt: "celsius", when: function(s) { return s.gpuShowTempAlerts; } },
+        { k: "gpuShowPcie", type: "switch", label: "GPU PCIe link", desc: "Show current PCIe generation and lane width, where available." },
         { k: "gpuShowEngines", type: "switch", label: "VRAM and engines", desc: "Compute, decode and encode shares where the driver reports them." },
         color("gpuColor", "Chart colour")
     ]),

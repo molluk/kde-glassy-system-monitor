@@ -4,6 +4,7 @@ import "Sections.js" as Sections
 import "Format.js" as Format
 import "Probes.js" as Probes
 import "SensorConfig.js" as Sensors
+import "GpuTelemetry.js" as GpuTelemetry
 
 // Everything Glassy measures, with no UI and no desktop dependency. Hosts
 // supply the configuration (Plasma's KConfig map, or a plain object on
@@ -72,6 +73,8 @@ Item {
     }
     onRemoteHostChanged: {
         remoteError = "";
+        gpuTelemetryRows = [];
+        gpuTemperatureHistories = ({});
         // Readings from the other machine must not run into this one's.
         osInfoSource.reset();
         osImageSource.reset();
@@ -1261,7 +1264,43 @@ Item {
     property real gpuTemperature: -1
     property real gpuFanPercent: -1
     property var gpuFanRpms: []
-    readonly property bool gpuThermalsWanted: !!cfg.gpuShowTemperature || !!cfg.gpuShowFans
+    readonly property bool gpuThermalsWanted: !!cfg.gpuShowTemperature || !!cfg.gpuShowFans || !!cfg.gpuShowTempAlerts || !!cfg.gpuShowTempHistory
+    // Extended telemetry is separate from the selected-card fast graph. The
+    // slower batched probe is enabled only for consumers of these readings.
+    property var gpuTelemetryRows: []
+    property var gpuTemperatureHistories: ({})
+    readonly property var selectedGpuTelemetry: GpuTelemetry.selected(gpuTelemetryRows, gpuPciId, gpuCardPath)
+    readonly property bool gpuExtendedWanted: !!cfg.gpuShowPowerLimit || !!cfg.gpuShowAllCards || !!cfg.gpuShowMemoryClock || !!cfg.gpuShowExtraTemps || !!cfg.gpuShowTempHistory || !!cfg.gpuShowPcie || !!cfg.gpuShowTempAlerts
+    readonly property string gpuTelemetryCommand: GpuTelemetry.command(gpuPciId, gpuCardPath, gpuVendor, !!cfg.gpuShowAllCards, !!cfg.gpuShowExtraTemps)
+    onGpuTelemetryCommandChanged: {
+        gpuExtendedProbe.cancel();
+        gpuTelemetryRows = [];
+        gpuTemperatureHistories = ({});
+    }
+    onGpuExtendedWantedChanged: if (!gpuExtendedWanted) {
+        gpuTelemetryRows = [];
+        gpuTemperatureHistories = ({});
+    }
+    readonly property bool gpuKeepTempHistory: !!cfg.gpuShowTempHistory
+    onGpuKeepTempHistoryChanged: if (!gpuKeepTempHistory)
+        gpuTemperatureHistories = ({})
+    function applyGpuTelemetry(rows) {
+        gpuTelemetryRows = rows;
+        if (gpuKeepTempHistory)
+            gpuTemperatureHistories = GpuTelemetry.nextHistory(gpuTemperatureHistories, rows, cfg.historySize);
+    }
+    ShellProbe {
+        id: gpuExtendedProbe
+        sourceComponent: core.commandSourceComponent
+        remote: core.remoteHost
+        interval: Math.max(2000, core._pollBase * 4)
+        running: core.live && core.active && core.showGpuSection && core.gpuExtendedWanted && core.gpuTelemetryCommand !== ""
+        command: core.gpuTelemetryCommand
+        onResult: text => {
+            if (running)
+                core.applyGpuTelemetry(GpuTelemetry.parse(text));
+        }
+    }
     property var gpuHistory: []
     property int gpuNoDataTicks: 0
     property bool isReadingGpu: false
@@ -1373,6 +1412,8 @@ Item {
         core.gpuPercent = 0;
         core.gpuHistory = [];
         core.gpuFreqMhz = 0;
+        core.gpuTelemetryRows = [];
+        core.gpuTemperatureHistories = ({});
         core.gpuTemperature = -1;
         core.gpuFanPercent = -1;
         core.gpuFanRpms = [];

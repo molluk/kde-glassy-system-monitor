@@ -5,6 +5,36 @@
       http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
     <kcfgfile name=""/>
     <group name="General">
+        <entry name="gpuShowPcie" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuTempCrit" type="Int">
+            <default>85</default>
+        </entry>
+        <entry name="gpuTempWarn" type="Int">
+            <default>75</default>
+        </entry>
+        <entry name="gpuShowTempAlerts" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="gpuShowTempHistory" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuShowExtraTemps" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuShowMemoryClock" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuShowAllCards" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="gpuShowPowerLimit" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showCpuHeatmap" type="Bool">
+            <default>false</default>
+        </entry>
         <entry name="interfaceLanguage" type="String">
             <default>en</default>
         </entry>
