@@ -171,7 +171,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.round(42 * details.scaleText)
             values: details.history
-            sampleLimit: Number(details.cfg.historySize) || 60
+            sampleLimit: Math.max(10, Math.min(300, Number(details.cfg.historySize) || 60))
             thresholdsEnabled: !!details.cfg.gpuShowTempAlerts
             warning: Telemetry.thresholds(details.cfg).warn
             critical: Telemetry.thresholds(details.cfg).crit

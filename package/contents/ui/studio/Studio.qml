@@ -99,7 +99,11 @@ Rectangle {
         else if (kind === "powers")
             list = [["auto", "Automatic"], ["components", "CPU + GPU"]].concat(m ? m.powerSources.map(s => [s.id, s.label]) : []);
         else if (m && kind === "gpus")
-            list = list.concat(m.gpuDevices.map(g => [g.pci || g.card, g.card + (g.pci ? " · " + g.pci : "")]));
+            list = list.concat(m.gpuDevices.map(g => {
+                const reading = (m.gpuTelemetryRows || []).find(r => r.id === g.pci || r.card === g.card);
+                const name = reading && reading.name ? reading.name : g.card;
+                return [g.pci || g.card, name + (g.pci ? " · " + g.pci : "")];
+            }));
         if (current && !list.some(o => String(o[0]) === String(current)))
             list.push([current, current + " (not found)"]);
         return list;

@@ -85,3 +85,12 @@ nvidia-smi --query-gpu=index,name,pci.bus_id,temperature.gpu,fan.speed --format=
 ```
 
 fan.speed — процент, а не RPM. На неподдерживаемых устройствах возможен N/A. Для AMD/Intel данные зависят от доступности temp1_input и fan*_input в hwmon выбранного DRM-устройства. Отдельные вентиляторы NVIDIA могут не быть доступны через этот интерфейс.
+
+### Расширенные показатели NVIDIA
+
+```bash
+nvidia-smi --query-gpu=pci.bus_id,name,utilization.gpu,memory.used,memory.total,temperature.gpu,fan.speed,power.draw,enforced.power.limit,clocks.current.memory,pcie.link.gen.current,pcie.link.width.current --format=csv
+nvidia-smi -q -d TEMPERATURE
+```
+
+Обе команды только читают данные. N/A и Not Supported — нормальный результат для неподдерживаемых датчиков. Для системных уведомлений нужен notify-send (пакет libnotify в Arch/CachyOS). Для работы самого виджета он необязателен.

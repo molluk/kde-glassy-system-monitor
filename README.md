@@ -41,6 +41,10 @@ the order and layout you want, for this machine or another one over SSH. Charts 
 and everything is set up in a studio with a live preview. Works on KDE Plasma 6 and on
 Hyprland through Quickshell.
 
+## Fork extensions
+
+GPU settings include measured power / enforced limit, all-card monitoring, memory clock, explicitly reported Hot Spot and VRAM temperatures, per-device temperature history, warning/critical thresholds, optional desktop notifications and current PCIe link generation/width. The CPU section has a separately configurable logical-CPU heatmap. The main GPU chart remains tied to the selected card; other cards have independent summaries. Unsupported metrics are shown as unavailable. See [Russian documentation](docs/ru/features.md).
+
 ## Looks
 
 <p align="center">

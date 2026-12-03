@@ -133,3 +133,7 @@ card or a panel pill, over a choice of wallpapers.
 
 Every setting is also listed on the [website](https://muddyblack.github.io/kde-glassy-system-monitor/),
 generated from the studio itself.
+
+## Extended GPU/CPU metrics (fork)
+
+Independent switches under GPU: power / enforced limit, all GPUs (selected-card chart plus separate summaries), memory clock, labelled Hot Spot and VRAM temperatures, temperature history, warning/critical thresholds, optional desktop notifications, current PCIe generation/width. The CPU heatmap is independent of the per-core list and lines. Data is driver-dependent; unavailable values stay unavailable, not zero. Desktop notifications are off by default and use notify-send. See [Russian documentation](ru/features.md#расширенные-показатели-видеокарты-форк).
