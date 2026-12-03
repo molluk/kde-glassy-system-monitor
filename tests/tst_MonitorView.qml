@@ -96,6 +96,17 @@ Item {
             return out;
         }
 
+        function test_widgetVersionFooterIsOptional() {
+            const v = view({ sections: "cpu", showWidgetVersion: true });
+            const label = find(v, "widgetVersionLabel");
+            verify(label && label.visible);
+            verify(/^v\d+\.\d+\.\d+$/.test(label.text), "shows the installed version");
+            verify(v.footerHeight > 0);
+            root.cfg = Object.assign({}, root.cfg, { showWidgetVersion: false });
+            wait(50);
+            verify(!label.visible, "the footer can be disabled without affecting the card");
+        }
+
         function test_gpuTemperatureOverlays() {
             const v = view({ sections: "gpu", sectionStyles: "gpu:line",
                 gpuChartShowTemperatureLine: true, gpuChartShowVramTemperatureLine: true,

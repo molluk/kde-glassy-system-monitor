@@ -1159,7 +1159,12 @@ var RU = {
     "Refresh status": "Обновить состояние",
     "Files expire after 30 minutes even when collection is disabled.": "Файлы удаляются через 30 минут даже после отключения сбора.",
     "Legacy collector active": "Сбор включён (старая версия)",
-    "Local machine only": "Только локальный компьютер"
+    "Local machine only": "Только локальный компьютер",
+    "CPU and RAM use warning and critical colours. GPU blends smoothly from green to red between the warning and critical thresholds.": "ЦП и ОЗУ используют цвета предупреждения и критической нагрузки. График ГП плавно меняет цвет с зелёного на красный между этими порогами.",
+    "Starts the GPU colour transition; CPU and RAM use this as their warning threshold.": "С этого значения начинается переход цвета графика ГП; для ЦП и ОЗУ это порог предупреждения.",
+    "The GPU reaches red at this level; CPU and RAM use their critical colour.": "На этом уровне график ГП становится красным; для ЦП и ОЗУ это критический порог.",
+    "Show version in widget": "Показывать версию в виджете",
+    "Display the installed version in the bottom-right corner of the widget. Click it to copy the version.": "Показывать установленную версию в правом нижнем углу виджета. Нажмите на неё, чтобы скопировать."
 };
 function translated(cfg, text) {
     if (cfg && cfg.interfaceLanguage === "ru" && Object.prototype.hasOwnProperty.call(RU, text))

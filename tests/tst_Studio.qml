@@ -67,6 +67,15 @@ Item {
             return list;
         }
 
+        function test_journalAndVersionControlsAreInSettingsSchema() {
+            const journal = Schema.SECTIONS.find(s => s.tab === "performance" && s.title === "System journal");
+            verify(journal);
+            verify(journal.rows.some(r => r.id === "journalControls"));
+            verify(journal.rows.some(r => r.k === "showJournalButton"));
+            const about = Schema.SECTIONS.find(s => s.tab === "about");
+            verify(about && about.rows.some(r => r.k === "showWidgetVersion"));
+        }
+
         function test_systemFieldPickerIncludesBuiltinsWithoutFetch() {
             studio.update({
                 sections: "system",

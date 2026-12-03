@@ -13,6 +13,8 @@ Kirigami.Page {
 
     property bool cfg_showJournalButton
     property bool cfg_showJournalButtonDefault
+    property bool cfg_showWidgetVersion
+    property bool cfg_showWidgetVersionDefault
     property bool cfg_gpuShowPstate
     property bool cfg_gpuShowPstateDefault
     property bool cfg_gpuShowClockReasons
@@ -414,40 +416,6 @@ Kirigami.Page {
     property string cfg_powerTitle
     property string cfg_powerTitleDefault
 
-    property string cfg_interfaceLanguage
-    property string cfg_interfaceLanguageDefault
-    property bool cfg_showCpuHeatmap
-    property bool cfg_showCpuHeatmapDefault
-    property bool cfg_gpuShowPowerLimit
-    property bool cfg_gpuShowPowerLimitDefault
-    property bool cfg_gpuShowAllCards
-    property bool cfg_gpuShowAllCardsDefault
-    property bool cfg_gpuShowMemoryClock
-    property bool cfg_gpuShowMemoryClockDefault
-    property bool cfg_gpuShowExtraTemps
-    property bool cfg_gpuShowExtraTempsDefault
-    property bool cfg_gpuShowTempHistory
-    property bool cfg_gpuShowTempHistoryDefault
-    property bool cfg_gpuNotifyOverheat
-    property bool cfg_gpuNotifyOverheatDefault
-    property bool cfg_gpuShowTempAlerts
-    property bool cfg_gpuShowTempAlertsDefault
-    property int cfg_gpuTempWarn
-    property int cfg_gpuTempWarnDefault
-    property int cfg_gpuTempCrit
-    property int cfg_gpuTempCritDefault
-    property bool cfg_gpuShowPcie
-    property bool cfg_gpuShowPcieDefault
-    property bool cfg_gpuChartShowTemperatureLine
-    property bool cfg_gpuChartShowTemperatureLineDefault
-    property bool cfg_gpuChartShowVramTemperatureLine
-    property bool cfg_gpuChartShowVramTemperatureLineDefault
-    property string cfg_gpuTemperatureLineColor
-    property string cfg_gpuTemperatureLineColorDefault
-    property string cfg_gpuVramTemperatureLineColor
-    property string cfg_gpuVramTemperatureLineColorDefault
-    property int cfg_gpuTemperatureChartMax
-    property int cfg_gpuTemperatureChartMaxDefault
     property var configKeys: []
     readonly property var draft: configValues(false)
     readonly property var defaults: configValues(true)

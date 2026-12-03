@@ -49,10 +49,13 @@ network: ## network window on demo data (SAVE=file.png TAB=apps to screenshot)
 install: ## install test copy to local Plasma session
 	@./test_install.sh
 
-shaders: ## rebuild the fragment shaders (needs qsb from the dev shell)
-	@QSB=qsb; command -v qsb >/dev/null 2>&1 || QSB="nix develop --command qsb"; \
+shaders: ## rebuild the fragment shaders (needs qsb from qt6-shadertools or the dev shell)
+	@set -e; \
+	if command -v qsb >/dev/null 2>&1; then QSB=qsb; \
+	elif command -v nix >/dev/null 2>&1 && [ -f flake.nix ]; then QSB="nix develop --command qsb"; \
+	else echo "qsb not found: install qt6-shadertools or use the Nix dev shell" >&2; exit 1; fi; \
 	for f in package/contents/shaders/*.frag; do \
-	  $$QSB --glsl "100es,120,150" --hlsl 50 --msl 12 -o $$f.qsb $$f || exit 1; \
+	  $QSB --glsl "100es,120,150" --hlsl 50 --msl 12 -o $f.qsb $f; \
 	done
 
 parity: ## GPU shader vs Canvas, every chart style, live (opens a window; SAVE=file.png to screenshot)
@@ -107,6 +110,7 @@ test: ## run the full test suite
 	fi
 
 pack: ## build .plasmoid archive
+	@$(MAKE) shaders
 	@python3 tools/sync_version.py
 	@if command -v nix >/dev/null 2>&1 && [ -f flake.nix ]; then \
 	  nix run .#pack; \

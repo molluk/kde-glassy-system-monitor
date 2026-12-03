@@ -7,7 +7,7 @@ var STYLES = ["line", "bars", "area", "donut", "pie", "meter", "text"];
 var MODES = { line: 0, bars: 1, area: 2, donut: 3, pie: 4 };
 var ROW = 256;
 var HEADER = 4;
-var FLAG_GLOW = 1, FLAG_HEAD = 2, FLAG_GAPS = 4;
+var FLAG_GLOW = 1, FLAG_HEAD = 2, FLAG_GAPS = 4, FLAG_BLEND_BANDS = 8;
 
 function styleName(chartType) {
     return STYLES[chartType] || "line";
@@ -42,6 +42,7 @@ function normalize(entry, defaults) {
         head: !!entry.head,
         gaps: !!entry.gaps,
         bands: entry.bands || null,
+        blendBands: !!entry.blendBands,
         ring: entry.ring || null,
         label: entry.label || "",
         text: entry.text || ""
@@ -88,7 +89,7 @@ function encode(series, maxValue, style, minRows) {
         var h = s * HEADER * 4;
         var ring = ringOf(e, s);
         var values = gauge ? [gaugeValue(e)] : e.values;
-        var flags = (e.glow ? FLAG_GLOW : 0) | (e.head ? FLAG_HEAD : 0) | (e.gaps ? FLAG_GAPS : 0);
+        var flags = (e.glow ? FLAG_GLOW : 0) | (e.head ? FLAG_HEAD : 0) | (e.gaps ? FLAG_GAPS : 0) | (e.blendBands ? FLAG_BLEND_BANDS : 0);
         bytes[h] = byte(c.r * 255);
         bytes[h + 1] = byte(c.g * 255);
         bytes[h + 2] = byte(c.b * 255);
@@ -106,7 +107,8 @@ function encode(series, maxValue, style, minRows) {
             var q = v === null || v === undefined || v < 0 || !isFinite(v) ? 65535 : Math.round(Math.min(1, v / limit) * 65534);
             bytes[at] = q >> 8;
             bytes[at + 1] = q & 255;
-            bytes[at + 2] = e.bands ? byte(e.bands[i] || 0) : 0;
+            var band = e.bands ? (e.bands[i] || 0) : 0;
+            bytes[at + 2] = byte(e.blendBands ? band * 255 : band);
         }
     }
     return { width: ROW, height: rows, stride: stride, bytes: bytes };

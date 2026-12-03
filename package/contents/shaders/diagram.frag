@@ -48,6 +48,7 @@ const float GAP = -1.0;
 const float FLAG_GLOW = 1.0;
 const float FLAG_HEAD = 2.0;
 const float FLAG_GAPS = 4.0;
+const float FLAG_BLEND_BANDS = 8.0;
 
 vec4 texel(float index)
 {
@@ -91,8 +92,12 @@ vec3 straight(vec4 c)
     return c.a > 0.0 ? c.rgb / c.a : vec3(0.0);
 }
 
-vec4 bandColor(float band, vec4 base)
+vec4 bandColor(float band, vec4 base, bool blendBands)
 {
+    if (blendBands) {
+        float amount = clamp(band / 255.0, 0.0, 1.0);
+        return vec4(mix(base.rgb, straight(band2), amount), base.a);
+    }
     return band > 2.5 ? vec4(straight(band3), 1.0) : band > 1.5 ? vec4(straight(band2), 1.0) : band > 0.5 ? vec4(straight(band1), 1.0) : base;
 }
 
@@ -173,6 +178,7 @@ vec4 lineSeries(vec2 p, float s, vec4 dst)
     float halfWidth = max(0.5, byteOf(h1.g) / 16.0) * 0.5;
     float fill = h1.b;
     float flags = byteOf(h2.r);
+    bool blendBands = hasFlag(flags, FLAG_BLEND_BANDS);
     bool glows = hasFlag(flags, FLAG_GLOW) && glow > 0.0;
     float sigma = 1.6 + halfWidth * 1.4;
     float reach = halfWidth + (glows ? 3.0 * sigma : 1.0);
@@ -214,12 +220,12 @@ vec4 lineSeries(vec2 p, float s, vec4 dst)
     }
 
     if (fill > 0.0 && fillY >= 0.0 && p.y >= fillY) {
-        vec4 fc = bandColor(fillBand, base);
+        vec4 fc = bandColor(fillBand, base, blendBands);
         // Same vertical fade the canvas gradient gives: full at the top edge.
         float fade = fill * (1.0 - p.y / max(itemSize.y, 1.0));
         dst = over(dst, fc.rgb, clamp(fade, 0.0, 1.0) * alpha);
     }
-    vec4 lc = bandColor(band, base);
+    vec4 lc = bandColor(band, base, blendBands);
     if (glows && dist < 1e8) {
         float outside = max(0.0, dist - halfWidth);
         float halo = 0.42 * glow * exp(-outside * outside / (2.0 * sigma * sigma));
@@ -241,7 +247,7 @@ vec4 lineSeries(vec2 p, float s, vec4 dst)
         vec2 head = sampleAt(s, n - 1.0);
         if (head.x >= 0.0) {
             vec2 c = vec2(sampleX(n, n - 1.0), yOf(head.x));
-            vec4 hc = bandColor(head.y, base);
+            vec4 hc = bandColor(head.y, base, blendBands);
             float d = length(p - c);
             if (glows)
                 dst = over(dst, hc.rgb, 0.18 * coverage(d, 8.0) * alpha);
@@ -271,7 +277,9 @@ vec4 barSeries(vec2 p, float s, vec4 dst)
 {
     vec4 h0 = texel(s * 4.0);
     vec4 h1 = texel(s * 4.0 + 1.0);
+    vec4 h2 = texel(s * 4.0 + 2.0);
     vec4 h3 = texel(s * 4.0 + 3.0);
+    bool blendBands = hasFlag(byteOf(h2.r), FLAG_BLEND_BANDS);
     float n = byteOf(h3.r) * 256.0 + byteOf(h3.g);
     float i = floor((n - 2.0 + phase) - (plot.x + plot.z - p.x) / max(sampleStep, 1e-3) + 0.5);
     if (n < 1.0 || i < 0.0 || i > n - 1.0)
@@ -291,7 +299,7 @@ vec4 barSeries(vec2 p, float s, vec4 dst)
     if (a <= 0.0)
         return dst;
     float t = clamp((p.y - top) / height, 0.0, 1.0);
-    vec4 c = bandColor(v.y, vec4(h0.rgb, 1.0));
+    vec4 c = bandColor(v.y, vec4(h0.rgb, 1.0), blendBands);
     return over(dst, c.rgb, a * mix(0.88, 0.28, t) * h1.r);
 }
 

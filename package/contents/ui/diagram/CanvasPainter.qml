@@ -16,7 +16,18 @@ QtObject {
         const q = Qt.color(c);
         return Qt.rgba(q.r, q.g, q.b, alpha);
     }
-    function bandColor(base, band) {
+    function bandColor(base, band, blend) {
+        if (blend) {
+            const from = Qt.color(base);
+            const to = Qt.color(bands[1] || "#ff4444");
+            const amount = Math.max(0, Math.min(1, band));
+            return Qt.rgba(
+                from.r + (to.r - from.r) * amount,
+                from.g + (to.g - from.g) * amount,
+                from.b + (to.b - from.b) * amount,
+                from.a + (to.a - from.a) * amount
+            );
+        }
         return band > 0 && bands[band - 1] !== undefined ? bands[band - 1] : base;
     }
 
@@ -111,7 +122,7 @@ QtObject {
             if (glow && s.glow && !glowPass && !bloom) {
                 ctx.lineWidth = s.width * 3.5;
                 for (const r of pieces) {
-                    ctx.strokeStyle = tint(bandColor(s.color, r.band), 0.22);
+                    ctx.strokeStyle = tint(bandColor(s.color, r.band, s.blendBands), 0.22);
                     ctx.beginPath();
                     trace(ctx, pts, r.from, r.to, smooth);
                     ctx.stroke();
@@ -142,7 +153,7 @@ QtObject {
         if (s.head && !glowPass && segments.length) {
             const last = segments[segments.length - 1];
             const p = last[last.length - 1];
-            const c = bandColor(s.color, p.band);
+            const c = bandColor(s.color, p.band, s.blendBands);
             if (glow && s.glow && !bloom) {
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
@@ -186,7 +197,7 @@ QtObject {
             const x = xAt(i, n);
             const top = Math.min(yAt(v), bottom - 2);
             const bx = x - barW / 2;
-            const c = bandColor(s.color, s.bands ? (s.bands[i] || 0) : 0);
+            const c = bandColor(s.color, s.bands ? (s.bands[i] || 0) : 0, s.blendBands);
             const g = ctx.createLinearGradient(0, top, 0, bottom);
             g.addColorStop(0, tint(c, 0.88));
             g.addColorStop(1, tint(c, 0.28));

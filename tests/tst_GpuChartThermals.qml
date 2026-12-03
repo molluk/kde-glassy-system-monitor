@@ -78,6 +78,43 @@ TestCase {
         compare(rows[1].memoryTemp, 67);
         verify(Telemetry.command("0000:03:00.0", "", "nvidia", false, true).indexOf(" -q -d TEMPERATURE") >= 0);
     }
+    function test_gpuLoadBlendsGreenToRedAtConfiguredThresholds() {
+        const cfg = settings();
+        cfg.loadColors = true;
+        cfg.loadWarn = 70;
+        cfg.loadCrit = 90;
+        cfg.gpuColor = "#ee5588";
+        cfg.loadCritColor = "#ff0000";
+        const sample = monitor();
+        sample.gpuPercent = 80;
+        sample.gpuHistory = [50, 70, 80, 90, 100];
+        const model = Models.gpu(sample, cfg);
+        const line = model.series("line")[0];
+        compare(line.color, "#44ddaa", "threshold mode starts green despite a custom GPU accent");
+        compare(line.blendBands, true);
+        compare(line.bands, [0, 0, 0.5, 1, 1]);
+        compare(model.markers[0].value, 90, "the red marker is at the critical threshold");
+        verify(model.readingColor.r > 0.45 && model.readingColor.g > 0.45, "80% is halfway between green and red");
+        sample.gpuPercent = 90;
+        const critical = Models.gpu(sample, cfg);
+        verify(critical.readingColor.r > 0.99 && critical.readingColor.g < 0.01, "the critical threshold is red");
+    }
+
+    function test_shaderBlendBandEncoding() {
+        const series = Data.normalize({
+            values: [20, 40, 60],
+            color: "#44ddaa",
+            bands: [0, 0.5, 1],
+            blendBands: true
+        }, { lineWidth: 2.2, fill: 0.35 });
+        const encoded = Data.encode([series], 100, "line", 2);
+        compare(encoded.bytes[8] & 8, 8, "continuous-band flag is stored in the series header");
+        const at = i => (Data.ROW + i) * 4 + 2;
+        compare(encoded.bytes[at(0)], 0);
+        compare(encoded.bytes[at(1)], 128);
+        compare(encoded.bytes[at(2)], 255);
+    }
+
     function test_shaderGapEncoding() {
         const series = Models.gpu(monitor(), settings()).series("line").map(s => Data.normalize(s, {lineWidth: 2.2, fill: 0.35}));
         const encoded = Data.encode(series, 100, "line", 2);

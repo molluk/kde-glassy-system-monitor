@@ -38,6 +38,34 @@ function loadTint(cfg, base, percent) {
 function loadBands(cfg, values) {
     return cfg.loadColors ? values.map(function (v) { return loadBand(cfg, v); }) : undefined;
 }
+
+// GPU load uses a continuous green-to-red blend rather than discrete amber/red bands.
+// loadWarn starts the transition; loadCrit is fully red.
+function loadBlend(cfg, percent) {
+    if (!cfg.loadColors || !isFinite(percent))
+        return 0;
+    var start = Number(cfg.loadWarn || 70);
+    var critical = Number(cfg.loadCrit || 90);
+    if (critical <= start)
+        return percent >= critical ? 1 : 0;
+    return Math.max(0, Math.min(1, (percent - start) / (critical - start)));
+}
+function loadBlendTint(cfg, base, percent) {
+    if (!cfg.loadColors)
+        return base;
+    var from = Qt.color(base);
+    var to = Qt.color(color(cfg, "loadCritColor", "#ff4444"));
+    var amount = loadBlend(cfg, percent);
+    return Qt.rgba(
+        from.r + (to.r - from.r) * amount,
+        from.g + (to.g - from.g) * amount,
+        from.b + (to.b - from.b) * amount,
+        from.a + (to.a - from.a) * amount
+    );
+}
+function loadBlendBands(cfg, values) {
+    return cfg.loadColors ? values.map(function (v) { return loadBlend(cfg, v); }) : undefined;
+}
 // Band colours and the warning line for percent charts.
 function loadChart(cfg, model) {
     if (cfg.loadColors) {
@@ -255,7 +283,9 @@ function gpuThermalStyle(style) {
     return style === "line" || style === "area";
 }
 function gpu(m, cfg) {
-    var tint = color(cfg, "gpuColor", "#ff6e40");
+    var tint = color(cfg, "gpuColor", "#44ddaa");
+    // Threshold mode always starts green, even if a custom accent is saved.
+    var loadTintBase = cfg.loadColors ? "#44ddaa" : tint;
     var reading = m.gpuPercent.toFixed(1) + "%";
     var maxTemp = thermalChartMax(cfg);
     var thermal = [];
@@ -267,11 +297,11 @@ function gpu(m, cfg) {
     var dualTicks = Format.PERCENT_TICKS.map(function(t) {
         return { value: t.value, grid: t.grid, text: t.text + " " + Math.round(t.value * maxTemp / 100) + "°C" };
     });
-    var load = { key: "gpuLoadLine", label: Sections.translated(cfg, "GPU load"), value: reading, color: tint };
+    var load = { key: "gpuLoadLine", label: Sections.translated(cfg, "GPU load"), value: reading, color: loadTintBase };
     var result = loadChart(cfg, {
         title: Sections.title("gpu", cfg),
         reading: reading,
-        readingColor: loadTint(cfg, tint, m.gpuPercent),
+        readingColor: loadBlendTint(cfg, loadTintBase, m.gpuPercent),
         maxValue: 100,
         ticks: Format.PERCENT_TICKS,
         thermalTicks: haveTemperature ? dualTicks : Format.PERCENT_TICKS,
@@ -282,7 +312,16 @@ function gpu(m, cfg) {
             var overlays = gpuThermalStyle(style) && thermal.length > 0;
             var list = [];
             if (!overlays || !hidden(m, load.key))
-                list.push({ values: m.gpuHistory, value: m.gpuPercent, color: scrolling ? tint : loadTint(cfg, tint, m.gpuPercent), bands: scrolling ? loadBands(cfg, m.gpuHistory) : undefined, alpha: overlays ? dim(m, load.key) : 1, label: Sections.translated(cfg, "GPU"), text: reading });
+                list.push({
+                    values: m.gpuHistory,
+                    value: m.gpuPercent,
+                    color: scrolling ? loadTintBase : loadBlendTint(cfg, loadTintBase, m.gpuPercent),
+                    bands: scrolling ? loadBlendBands(cfg, m.gpuHistory) : undefined,
+                    blendBands: scrolling && !!cfg.loadColors,
+                    alpha: overlays ? dim(m, load.key) : 1,
+                    label: Sections.translated(cfg, "GPU"),
+                    text: reading
+                });
             if (overlays)
                 thermal.forEach(function(t) {
                     if (!hidden(m, t.key) && t.values.some(validThermal))
@@ -294,6 +333,13 @@ function gpu(m, cfg) {
             return { key: t.key, label: t.label, color: t.color, value: thermalText(thermalLast(t.values)) };
         })) : []
     });
+    if (cfg.loadColors) {
+        // Mark the critical threshold where the GPU line is fully red.
+        result.markers = [{
+            value: Number(cfg.loadCrit || 90),
+            color: color(cfg, "loadCritColor", "#ff4444")
+        }];
+    }
     return result;
 }
 

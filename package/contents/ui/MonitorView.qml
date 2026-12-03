@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import "card"
 import "Sections.js" as Sections
 import "SectionModels.js" as SectionModels
+import "studio/ProjectVersion.js" as ProjectVersion
 
 // The full widget: glass card with the chosen sections in the chosen order.
 // Plasma, Hyprland and the settings preview all show this same item.
@@ -14,7 +15,13 @@ Item {
     required property var cfg
     property var journalController: null
     readonly property bool journalButtonShown: !!cfg.showJournalButton && journalController !== null
-    readonly property real journalFooterHeight: journalButtonShown ? Math.max(25, Math.round(26 * monitor.textScale)) + gap : 0
+    readonly property bool versionShown: !!cfg.showWidgetVersion
+    readonly property bool footerShown: journalButtonShown || versionShown
+    readonly property real footerContentHeight: Math.max(
+        journalButtonShown ? Math.max(25, Math.round(26 * monitor.textScale)) : 0,
+        versionShown ? Math.max(12, Math.round(12 * monitor.textScale)) : 0
+    )
+    readonly property real footerHeight: footerShown ? footerContentHeight + gap : 0
     // Wallpaper item that glass materials blur; hosts without one leave it null.
     property Item backdrop: null
 
@@ -99,9 +106,9 @@ Item {
         const used = rows.filter(h => h !== undefined);
         return Math.ceil(margin * 2 + used.reduce((a, b) => a + b, 0) + Math.max(0, used.length - 1) * gap);
     }
-    readonly property real preferredHeight: Math.max(80, manual ? manualExtent(false) : stackedHeight("wanted")) + journalFooterHeight
+    readonly property real preferredHeight: Math.max(80, manual ? manualExtent(false) : stackedHeight("wanted")) + footerHeight
     // Below this something would be cut off; hosts must not go smaller.
-    readonly property real minimumHeight: Math.max(80, manual ? manualExtent(false) : stackedHeight("least")) + journalFooterHeight
+    readonly property real minimumHeight: Math.max(80, manual ? manualExtent(false) : stackedHeight("least")) + footerHeight
     readonly property real minimumWidth: manual ? manualExtent(true) : columns * 180
     // Wider when a section has more to show side by side.
     readonly property real preferredWidth: manual ? manualExtent(true) : columns > 1 ? columns * 290 : sectionIds.length === 1 && sectionIds[0] === "memory" ? 240 : 320
@@ -327,13 +334,13 @@ Item {
         id: manualCanvas
         anchors.fill: parent
         anchors.margins: view.margin
-        anchors.bottomMargin: view.margin + view.journalFooterHeight
+        anchors.bottomMargin: view.margin + view.footerHeight
     }
     GridLayout {
         id: grid
         anchors.fill: parent
         anchors.margins: view.margin
-        anchors.bottomMargin: view.margin + view.journalFooterHeight
+        anchors.bottomMargin: view.margin + view.footerHeight
         columns: view.columns
         rowSpacing: view.gap
         columnSpacing: view.gap * 1.6
@@ -548,37 +555,78 @@ Item {
         }
     }
 
-    Rectangle {
+    Item {
         id: journalFooter
-        objectName: "journalFolderButton"
-        visible: view.journalButtonShown
+        objectName: "widgetFooter"
+        visible: view.footerShown
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: view.margin
-        height: Math.max(25, Math.round(26 * view.monitor.textScale))
-        radius: 6
-        color: Qt.alpha(view.monitor.textColor, journalMouse.containsMouse ? 0.16 : 0.08)
-        border.color: Qt.alpha(view.monitor.textColor, 0.16)
-        border.width: 1
-        Text {
-            anchors.centerIn: parent
-            width: parent.width - 12
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            text: "▣  " + view.localized(view.journalController && view.journalController.busy ? "Working…" : view.journalController && view.journalController.actionError ? "Journal operation failed — retry" : "Open journal folder")
-            color: view.monitor.textColor
-            font.family: view.monitor.fontFamily
-            font.pixelSize: Math.round(11 * view.monitor.textScale)
-            font.bold: true
+        height: view.footerContentHeight
+
+        Rectangle {
+            id: journalButton
+            objectName: "journalFolderButton"
+            visible: view.journalButtonShown
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: view.versionShown ? Math.max(80, parent.width - versionLabel.implicitWidth - 12) : parent.width
+            height: Math.max(25, Math.round(26 * view.monitor.textScale))
+            radius: 6
+            color: Qt.alpha(view.monitor.textColor, journalMouse.containsMouse ? 0.16 : 0.08)
+            border.color: Qt.alpha(view.monitor.textColor, 0.16)
+            border.width: 1
+            Text {
+                anchors.centerIn: parent
+                width: parent.width - 12
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                text: "▣  " + view.localized(view.journalController && view.journalController.busy ? "Working…" : view.journalController && view.journalController.actionError ? "Journal operation failed — retry" : "Open journal folder")
+                color: view.monitor.textColor
+                font.family: view.monitor.fontFamily
+                font.pixelSize: Math.round(11 * view.monitor.textScale)
+                font.bold: true
+            }
+            MouseArea {
+                id: journalMouse
+                anchors.fill: parent
+                enabled: view.journalButtonShown && !view.arranging && !view.journalController.busy
+                hoverEnabled: enabled
+                cursorShape: Qt.PointingHandCursor
+                onClicked: view.journalController.request("directory")
+            }
         }
-        MouseArea {
-            id: journalMouse
-            anchors.fill: parent
-            enabled: view.journalButtonShown && !view.arranging && !view.journalController.busy
-            hoverEnabled: enabled
-            cursorShape: Qt.PointingHandCursor
-            onClicked: view.journalController.request("directory")
+
+        TextEdit {
+            id: versionLabel
+            objectName: "widgetVersionLabel"
+            visible: view.versionShown
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: implicitWidth
+            height: implicitHeight
+            text: "v" + ProjectVersion.current
+            color: versionMouse.containsMouse ? view.monitor.textColor : Qt.alpha(view.monitor.textColor, 0.58)
+            font.family: view.monitor.fontFamily
+            font.pixelSize: Math.max(8, Math.round(9 * view.monitor.textScale))
+            readOnly: true
+            selectByMouse: false
+            cursorVisible: false
+            wrapMode: TextEdit.NoWrap
+            textFormat: TextEdit.PlainText
+            Accessible.name: "Copy widget version " + text
+            MouseArea {
+                id: versionMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    versionLabel.selectAll();
+                    versionLabel.copy();
+                    versionLabel.deselect();
+                }
+            }
         }
     }
 
@@ -617,7 +665,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 6
-        anchors.bottomMargin: 6 + view.journalFooterHeight
+        anchors.bottomMargin: 6 + view.footerHeight
         width: doneText.implicitWidth + 22
         height: 26
         radius: 13
@@ -646,7 +694,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: view.margin
-        anchors.bottomMargin: view.margin + view.journalFooterHeight
+        anchors.bottomMargin: view.margin + view.footerHeight
         height: remoteText.implicitHeight + 10
         radius: 6
         color: Qt.rgba(0.6, 0.1, 0.1, 0.85)

@@ -74,7 +74,7 @@ var INK = ["#ffffff", "#eef1f5", "#c8d0da", "#8a93a0", "#1e241d", "#000000", "#4
 
 // Named colour sets for every metric at once.
 var PALETTES = {
-    glassy: { label: "Glassy", colors: { cpuColor: "#44ddaa", memColor: "#aa66ff", swapColor: "#ff6688", dlColor: "#22aaff", ulColor: "#ff9933", diskRdColor: "#22ddff", diskWrColor: "#ffaa22", gpuColor: "#ff6e40", pingColor: "#39ff14", customCmdColor: "#ffaa00", storageColor: "#44ddaa", processColor: "#4aa8ff" } },
+    glassy: { label: "Glassy", colors: { cpuColor: "#44ddaa", memColor: "#aa66ff", swapColor: "#ff6688", dlColor: "#22aaff", ulColor: "#ff9933", diskRdColor: "#22ddff", diskWrColor: "#ffaa22", gpuColor: "#44ddaa", pingColor: "#39ff14", customCmdColor: "#ffaa00", storageColor: "#44ddaa", processColor: "#4aa8ff" } },
     aurora: { label: "Aurora", colors: { cpuColor: "#5ef2c1", memColor: "#b57bff", swapColor: "#ff7ad9", dlColor: "#4aa8ff", ulColor: "#8f6bff", diskRdColor: "#86d6ff", diskWrColor: "#cdb8ff", gpuColor: "#5ef2c1", pingColor: "#5ef2c1", customCmdColor: "#4aa8ff", storageColor: "#5ef2c1", processColor: "#4aa8ff" } },
     ember: { label: "Ember", colors: { cpuColor: "#ffc36b", memColor: "#ff6a3d", swapColor: "#d6246e", dlColor: "#ffc36b", ulColor: "#ff6a3d", diskRdColor: "#ffd6b8", diskWrColor: "#ff8a7a", gpuColor: "#ff4f81", pingColor: "#ffc36b", customCmdColor: "#ff6a3d", storageColor: "#ffc36b", processColor: "#ffc36b" } },
     ice: { label: "Ice", colors: { cpuColor: "#86d6ff", memColor: "#e6f9ff", swapColor: "#3a7bd5", dlColor: "#86d6ff", ulColor: "#3a7bd5", diskRdColor: "#e6f9ff", diskWrColor: "#86d6ff", gpuColor: "#3a7bd5", pingColor: "#86d6ff", customCmdColor: "#e6f9ff", storageColor: "#86d6ff", processColor: "#86d6ff" } },
@@ -178,9 +178,9 @@ var SECTIONS = [
         { k: "bloomStrength", type: "range", label: "Glow strength", min: 0.15, max: 1, step: 0.05, fmt: "pct", when: function (s) { return s.glowLine; } }
     ]),
     tab("charts", "Colour by load", [
-        { k: "loadColors", type: "switch", label: "Colour by load", desc: "CPU, RAM and GPU lines turn amber, then red, while the load is high; a dashed line marks the warning level." },
-        { k: "loadWarn", type: "range", label: "Warning from", min: 30, max: 95, step: 5, fmt: "percent", when: function (s) { return s.loadColors; } },
-        { k: "loadCrit", type: "range", label: "Critical from", min: 40, max: 100, step: 5, fmt: "percent", when: function (s) { return s.loadColors; } },
+        { k: "loadColors", type: "switch", label: "Colour by load", desc: "CPU and RAM use warning and critical colours. GPU blends smoothly from green to red between the warning and critical thresholds." },
+        { k: "loadWarn", type: "range", label: "Warning from", desc: "Starts the GPU colour transition; CPU and RAM use this as their warning threshold.", min: 30, max: 95, step: 5, fmt: "percent", when: function (s) { return s.loadColors; } },
+        { k: "loadCrit", type: "range", label: "Critical from", desc: "The GPU reaches red at this level; CPU and RAM use their critical colour.", min: 40, max: 100, step: 5, fmt: "percent", when: function (s) { return s.loadColors; } },
         { k: "loadWarnColor", type: "color", label: "Warning colour", swatches: ["#ffaa22", "#ffd166", "#ff9933", "#eebb00"], when: function (s) { return s.loadColors; } },
         { k: "loadCritColor", type: "color", label: "Critical colour", swatches: ["#ff4444", "#ff2266", "#e63946", "#ff00aa"], when: function (s) { return s.loadColors; } }
     ]),
@@ -451,7 +451,10 @@ var SECTIONS = [
         { k: "showJournalButton", type: "switch", label: "Show journal folder button", desc: "Add a button below the widget sections to open the local journal folder. Does not enable collection." }
     ], function(s, env) { return env === "kde"; }),
 
-    tab("about", "About the project", [{ id: "projectInfo", type: "projectInfo", full: true, label: "", desc: "Muddyblack GitHub KDE Store downloads stars support project version license" }])
+    tab("about", "About the project", [
+        { k: "showWidgetVersion", type: "switch", label: "Show version in widget", desc: "Display the installed version in the bottom-right corner of the widget. Click it to copy the version." },
+        { id: "projectInfo", type: "projectInfo", full: true, label: "", desc: "Muddyblack GitHub KDE Store downloads stars support project version license" }
+    ])
 ];
 
 // Sensor readings per section (studio/SensorPicker.qml).
