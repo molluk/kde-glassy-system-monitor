@@ -7,7 +7,6 @@ Column {
     readonly property var service: studio.journalController
     readonly property bool available: service !== null
     spacing: 8
-    implicitHeight: childrenRect.height
 
     function label(value) { return studio.localized(value); }
     function refresh() { if (available && !service.busy) service.request("status-ui"); }
