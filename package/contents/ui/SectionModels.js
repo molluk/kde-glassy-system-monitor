@@ -2,6 +2,7 @@
 .import "Sections.js" as Sections
 .import "Format.js" as Format
 .import "diagram/DiagramData.js" as DiagramData
+.import "HistoryStore.js" as HistoryStore
 
 // What each chart section shows: title, headline reading, chart scale and
 // series, legend. The QML sections and the website studio both build from
@@ -22,6 +23,31 @@ function dim(m, key) {
 }
 function scrolls(style) {
     return DiagramData.scrolls(style);
+}
+
+function chartWindow(m, key, cfg) {
+    var stores = m.chartHistories || {};
+    var store = stores[key];
+    if (!store || !(store.raw || []).length && !(store.archive || []).length)
+        return null;
+    var range = Math.max(60, Number(cfg.chartHistoryRangeSeconds) || 60) * 1000;
+    var points = Math.max(10, Number(cfg.historySize) || 60);
+    var selected = HistoryStore.selectRange(store, range, points);
+    return selected.sourceCount >= 3 ? selected : null;
+}
+
+function chartValues(history, index, fallback) {
+    return history && history.values && history.values[index] ? history.values[index] : fallback || [];
+}
+
+function tooltipValues(values, formatter) {
+    return (values || []).map(function (value) {
+        return value === null || value === undefined || !isFinite(value) ? "—" : formatter(value);
+    });
+}
+
+function percentTooltip(values) {
+    return tooltipValues(values, function (value) { return value.toFixed(1) + "%"; });
 }
 
 // Colour by load: 0 normal, 1 past the warning level, 2 past critical.
@@ -49,6 +75,8 @@ function loadChart(cfg, model) {
 
 function cpu(m, cfg) {
     var tint = color(cfg, "cpuColor", "#44ddaa");
+    var history = chartWindow(m, "cpu", cfg);
+    var cpuValues = chartValues(history, 0, m.cpuHistory);
     var coreColors = String(cfg.coreColorsStr || "#ff4466,#ff8833,#eebb00,#88dd00,#00ddbb,#22aaff,#9955ff,#ff44bb").split(",");
     var cores = !!cfg.showCpuCores && m.corePercents.length > 0;
     var reading = m.cpuPercent.toFixed(1) + "%";
@@ -68,8 +96,10 @@ function cpu(m, cfg) {
             var coreHover = m.hoveredCore !== undefined && m.hoveredCore !== -1;
             if (!hidden(m, "cpuTotal") && !(meter && cores))
                 list.push({
-                    values: m.cpuHistory, value: m.cpuPercent, color: scrolling ? tint : loadTint(cfg, tint, m.cpuPercent),
-                    bands: scrolling ? loadBands(cfg, m.cpuHistory) : undefined,
+                    values: cpuValues, value: m.cpuPercent, color: scrolling ? tint : loadTint(cfg, tint, m.cpuPercent),
+                    bands: scrolling ? loadBands(cfg, cpuValues) : undefined,
+                    times: history ? history.times : undefined,
+                    tooltipValues: percentTooltip(cpuValues),
                     alpha: coreHover && m.hoveredLine !== "cpuTotal" ? 0.15 : 1,
                     // The cores would cover the fill and muddy the chart.
                     fill: cores && m.hoveredLine !== "cpuTotal" ? 0 : undefined,
@@ -86,8 +116,11 @@ function cpu(m, cfg) {
                     var ring = 1 - (i + 1) * 0.1;
                     if (!scrolling && !meter && ring < 0.25)
                         break;
+                    var coreValues = chartValues(history, i + 1, m.coreHistories[i] || []);
                     list.push({
-                        values: m.coreHistories[i] || [], value: m.corePercents[i] || 0,
+                        values: coreValues, value: m.corePercents[i] || 0,
+                        times: history ? history.times : undefined,
+                        tooltipValues: percentTooltip(coreValues),
                         color: coreColors[i % coreColors.length],
                         alpha: hovered ? 1 : (coreHover || m.hoveredLine === "cpuTotal") ? 0.10 : scrolling ? 0.32 : 0.8,
                         width: hovered ? width : Math.max(0.5, width * 0.45),
@@ -104,6 +137,9 @@ function cpu(m, cfg) {
 
 function memory(m, cfg) {
     var mem = color(cfg, "memColor", "#aa66ff"), swap = color(cfg, "swapColor", "#ff6688");
+    var history = chartWindow(m, "memory", cfg);
+    var ramValues = chartValues(history, 0, m.memHistory);
+    var swapValues = chartValues(history, 1, m.swapHistory);
     var used = m.memUsedGiB.toFixed(1) + " / " + m.memTotalGiB.toFixed(1) + " GiB";
     return loadChart(cfg, {
         title: Sections.title("memory", cfg),
@@ -117,9 +153,9 @@ function memory(m, cfg) {
             var list = [];
             // Swap first: behind RAM in line charts, inside it in gauges.
             if (m.hasSwap && !hidden(m, "swap"))
-                list.push({ values: m.swapHistory, value: m.swapPercent, color: swap, alpha: dim(m, "swap"), width: Number(cfg.lineWidth || 2.2) * 0.8, fill: 0, glow: false, label: Sections.translated(cfg, "Swap"), text: m.swapUsedGiB.toFixed(1) + " GiB" });
+                list.push({ values: swapValues, value: m.swapPercent, color: swap, alpha: dim(m, "swap"), width: Number(cfg.lineWidth || 2.2) * 0.8, fill: 0, glow: false, label: Sections.translated(cfg, "Swap"), text: m.swapUsedGiB.toFixed(1) + " GiB", times: history ? history.times : undefined, tooltipValues: percentTooltip(swapValues) });
             if (!hidden(m, "ram"))
-                list.push({ values: m.memHistory, value: m.memPercent, color: scrolls(style) ? mem : loadTint(cfg, mem, m.memPercent), bands: scrolls(style) ? loadBands(cfg, m.memHistory) : undefined, alpha: dim(m, "ram"), label: Sections.translated(cfg, "RAM"), text: used });
+                list.push({ values: ramValues, value: m.memPercent, color: scrolls(style) ? mem : loadTint(cfg, mem, m.memPercent), bands: scrolls(style) ? loadBands(cfg, ramValues) : undefined, alpha: dim(m, "ram"), label: Sections.translated(cfg, "RAM"), text: used, times: history ? history.times : undefined, tooltipValues: percentTooltip(ramValues) });
             // Gauges draw the first series as the outer ring.
             return scrolls(style) ? list : list.reverse();
         },
@@ -129,7 +165,9 @@ function memory(m, cfg) {
 
 function network(m, cfg) {
     var dl = color(cfg, "dlColor", "#22aaff"), ul = color(cfg, "ulColor", "#ff9933");
-    var max = DiagramData.autoMax([m.dlHistory, m.ulHistory], 1024, cfg.autoYRange ? 1.10 : 1.20);
+    var history = chartWindow(m, "network", cfg);
+    var dlValues = chartValues(history, 0, m.dlHistory), ulValues = chartValues(history, 1, m.ulHistory);
+    var max = DiagramData.autoMax([dlValues, ulValues], 1024, cfg.autoYRange ? 1.10 : 1.20);
     return {
         title: Sections.title("network", cfg),
         reading: "↕ " + Format.speed(m.downloadSpeed + m.uploadSpeed),
@@ -141,9 +179,9 @@ function network(m, cfg) {
         series: function () {
             var list = [];
             if (!hidden(m, "dl"))
-                list.push({ values: m.dlHistory, value: m.downloadSpeed, color: dl, alpha: dim(m, "dl"), label: Sections.translated(cfg, "Download"), text: Format.speed(m.downloadSpeed) });
+                list.push({ values: dlValues, value: m.downloadSpeed, color: dl, alpha: dim(m, "dl"), label: Sections.translated(cfg, "Download"), text: Format.speed(m.downloadSpeed), times: history ? history.times : undefined, tooltipValues: tooltipValues(dlValues, Format.speed) });
             if (!hidden(m, "ul"))
-                list.push({ values: m.ulHistory, value: m.uploadSpeed, color: ul, alpha: dim(m, "ul"), label: Sections.translated(cfg, "Upload"), text: Format.speed(m.uploadSpeed) });
+                list.push({ values: ulValues, value: m.uploadSpeed, color: ul, alpha: dim(m, "ul"), label: Sections.translated(cfg, "Upload"), text: Format.speed(m.uploadSpeed), times: history ? history.times : undefined, tooltipValues: tooltipValues(ulValues, Format.speed) });
             return list;
         },
         legend: [{ key: "dl", label: Sections.translated(cfg, "Download"), value: Format.speed(m.downloadSpeed), color: dl }, { key: "ul", label: Sections.translated(cfg, "Upload"), value: Format.speed(m.uploadSpeed), color: ul }],
@@ -183,6 +221,7 @@ function ping(m, cfg) {
                 color: scrolls(style) ? ok : alerting ? crit : ok,
                 bands: history.map(function (ms) { return pingBand(cfg, ms); }),
                 gaps: true, head: true,
+                tooltipValues: history.map(function (ms) { return ms < 0 ? "Packet loss" : ms.toFixed(0) + " ms"; }),
                 label: m.targetList[m.activeTarget] || "Latency", text: reading
             }];
         },
@@ -198,7 +237,9 @@ function ping(m, cfg) {
 
 function disk(m, cfg) {
     var rd = color(cfg, "diskRdColor", "#22ddff"), wr = color(cfg, "diskWrColor", "#ffaa22");
-    var max = DiagramData.autoMax([m.diskReadHistory, m.diskWriteHistory], 1024 * 1024, cfg.autoYRange ? 1.10 : 1.20);
+    var history = chartWindow(m, "disk", cfg);
+    var readValues = chartValues(history, 0, m.diskReadHistory), writeValues = chartValues(history, 1, m.diskWriteHistory);
+    var max = DiagramData.autoMax([readValues, writeValues], 1024 * 1024, cfg.autoYRange ? 1.10 : 1.20);
     return {
         title: Sections.title("disk", cfg),
         reading: Format.speed(m.diskReadSpeed + m.diskWriteSpeed),
@@ -210,9 +251,9 @@ function disk(m, cfg) {
         series: function () {
             var list = [];
             if (!hidden(m, "diskRd"))
-                list.push({ values: m.diskReadHistory, value: m.diskReadSpeed, color: rd, alpha: dim(m, "diskRd"), label: Sections.translated(cfg, "Read"), text: Format.speed(m.diskReadSpeed) });
+                list.push({ values: readValues, value: m.diskReadSpeed, color: rd, alpha: dim(m, "diskRd"), label: Sections.translated(cfg, "Read"), text: Format.speed(m.diskReadSpeed), times: history ? history.times : undefined, tooltipValues: tooltipValues(readValues, Format.speed) });
             if (!hidden(m, "diskWr"))
-                list.push({ values: m.diskWriteHistory, value: m.diskWriteSpeed, color: wr, alpha: dim(m, "diskWr"), label: Sections.translated(cfg, "Write"), text: Format.speed(m.diskWriteSpeed) });
+                list.push({ values: writeValues, value: m.diskWriteSpeed, color: wr, alpha: dim(m, "diskWr"), label: Sections.translated(cfg, "Write"), text: Format.speed(m.diskWriteSpeed), times: history ? history.times : undefined, tooltipValues: tooltipValues(writeValues, Format.speed) });
             return list;
         },
         legend: [{ key: "diskRd", label: Sections.translated(cfg, "Read"), value: Format.speed(m.diskReadSpeed), color: rd }, { key: "diskWr", label: Sections.translated(cfg, "Write"), value: Format.speed(m.diskWriteSpeed), color: wr }]
@@ -258,11 +299,15 @@ function gpu(m, cfg) {
     var tint = color(cfg, "gpuColor", "#ff6e40");
     var reading = m.gpuPercent.toFixed(1) + "%";
     var maxTemp = thermalChartMax(cfg);
+    var history = chartWindow(m, "gpu", cfg);
+    var gpuValues = chartValues(history, 0, m.gpuHistory);
+    var coreTemps = chartValues(history, 1, m.gpuChartTemperatureHistory || []);
+    var vramTemps = chartValues(history, 2, m.gpuChartVramTemperatureHistory || []);
     var thermal = [];
     if (cfg.gpuChartShowTemperatureLine)
-        thermal.push({ key: "gpuTemperatureLine", label: Sections.translated(cfg, "GPU core temperature"), color: color(cfg, "gpuTemperatureLineColor", "#ffb347"), values: m.gpuChartTemperatureHistory || [] });
+        thermal.push({ key: "gpuTemperatureLine", label: Sections.translated(cfg, "GPU core temperature"), color: color(cfg, "gpuTemperatureLineColor", "#ffb347"), values: coreTemps });
     if (cfg.gpuChartShowVramTemperatureLine)
-        thermal.push({ key: "gpuVramTemperatureLine", label: Sections.translated(cfg, "VRAM temperature"), color: color(cfg, "gpuVramTemperatureLineColor", "#45caff"), values: m.gpuChartVramTemperatureHistory || [] });
+        thermal.push({ key: "gpuVramTemperatureLine", label: Sections.translated(cfg, "VRAM temperature"), color: color(cfg, "gpuVramTemperatureLineColor", "#45caff"), values: vramTemps });
     var haveTemperature = thermal.some(function(t) { return !hidden(m, t.key) && t.values.some(validThermal); });
     var dualTicks = Format.PERCENT_TICKS.map(function(t) {
         return { value: t.value, grid: t.grid, text: t.text + " " + Math.round(t.value * maxTemp / 100) + "°C" };
@@ -282,11 +327,11 @@ function gpu(m, cfg) {
             var overlays = gpuThermalStyle(style) && thermal.length > 0;
             var list = [];
             if (!overlays || !hidden(m, load.key))
-                list.push({ values: m.gpuHistory, value: m.gpuPercent, color: scrolling ? tint : loadTint(cfg, tint, m.gpuPercent), bands: scrolling ? loadBands(cfg, m.gpuHistory) : undefined, alpha: overlays ? dim(m, load.key) : 1, label: Sections.translated(cfg, "GPU"), text: reading });
+                list.push({ values: gpuValues, value: m.gpuPercent, color: scrolling ? tint : loadTint(cfg, tint, m.gpuPercent), bands: scrolling ? loadBands(cfg, gpuValues) : undefined, alpha: overlays ? dim(m, load.key) : 1, label: Sections.translated(cfg, "GPU"), text: reading, times: history ? history.times : undefined, tooltipValues: percentTooltip(gpuValues) });
             if (overlays)
                 thermal.forEach(function(t) {
                     if (!hidden(m, t.key) && t.values.some(validThermal))
-                        list.push({ values: thermalChartValues(t.values, maxTemp), color: t.color, alpha: dim(m, t.key), width: Math.max(1, Number(cfg.lineWidth || 2.2) * 0.8), fill: 0, glow: false, label: t.label, text: thermalText(thermalLast(t.values)) });
+                        list.push({ values: thermalChartValues(t.values, maxTemp), color: t.color, alpha: dim(m, t.key), width: Math.max(1, Number(cfg.lineWidth || 2.2) * 0.8), fill: 0, glow: false, label: t.label, text: thermalText(thermalLast(t.values)), times: history ? history.times : undefined, tooltipValues: tooltipValues(t.values, thermalText) });
                 });
             return list;
         },
@@ -311,7 +356,7 @@ function custom(m, cfg) {
         centerText: m.customValue.toFixed(1) + unit,
         centerSubText: name,
         series: function () {
-            return [{ values: m.customHistory, value: m.customValue, color: tint, head: true, label: name, text: m.customValue.toFixed(2) + unit }];
+            return [{ values: m.customHistory, value: m.customValue, color: tint, head: true, label: name, text: m.customValue.toFixed(2) + unit, tooltipValues: tooltipValues(m.customHistory, function (v) { return v.toFixed(2) + (unit ? " " + unit : ""); }) }];
         },
         legend: []
     };
@@ -389,11 +434,11 @@ function load(m, cfg) {
         series: function () {
             var list = [], width = Number(cfg.lineWidth || 2.2);
             if (!hidden(m, "load15"))
-                list.push({ values: m.load15History || [], value: l.load15, color: tint, alpha: dim(m, "load15") * 0.35, width: width * 0.6, fill: 0, glow: false, label: "15 min", text: l.load15.toFixed(2) });
+                list.push({ values: m.load15History || [], value: l.load15, color: tint, alpha: dim(m, "load15") * 0.35, width: width * 0.6, fill: 0, glow: false, label: "15 min", text: l.load15.toFixed(2), tooltipValues: tooltipValues(m.load15History || [], function (v) { return v.toFixed(2); }) });
             if (!hidden(m, "load5"))
-                list.push({ values: m.load5History || [], value: l.load5, color: tint, alpha: dim(m, "load5") * 0.6, width: width * 0.75, fill: 0, glow: false, label: "5 min", text: l.load5.toFixed(2) });
+                list.push({ values: m.load5History || [], value: l.load5, color: tint, alpha: dim(m, "load5") * 0.6, width: width * 0.75, fill: 0, glow: false, label: "5 min", text: l.load5.toFixed(2), tooltipValues: tooltipValues(m.load5History || [], function (v) { return v.toFixed(2); }) });
             if (!hidden(m, "load1"))
-                list.push({ values: m.load1History || [], value: l.load1, color: tint, alpha: dim(m, "load1"), label: "1 min", text: reading });
+                list.push({ values: m.load1History || [], value: l.load1, color: tint, alpha: dim(m, "load1"), label: "1 min", text: reading, tooltipValues: tooltipValues(m.load1History || [], function (v) { return v.toFixed(2); }) });
             return list;
         },
         legend: [
@@ -524,21 +569,21 @@ function power(m, cfg, tab) {
     var batteryTint = batteryColor(m.batteryPercent);
     var fmtW = function (v) { return v.toFixed(v < 10 ? 1 : 0) + " W"; };
     if (tab === "battery")
-        return { maxValue: 100, ticks: Format.PERCENT_TICKS, series: [{ values: m.batteryPercentHistory || [], value: m.batteryPercent, color: batteryTint, fill: 0.3, label: Sections.translated(cfg, "Battery"), text: m.batteryPercent + "%" }], legend: [] };
+        return { maxValue: 100, ticks: Format.PERCENT_TICKS, series: [{ values: m.batteryPercentHistory || [], value: m.batteryPercent, color: batteryTint, fill: 0.3, label: Sections.translated(cfg, "Battery"), text: m.batteryPercent + "%", tooltipValues: tooltipValues(m.batteryPercentHistory || [], function (v) { return v.toFixed(0) + "%"; }) }], legend: [] };
     if (tab === "temp") {
         var temps = m.batteryTempHistory || [];
         var tmax = Math.max(50, Math.max.apply(null, [0].concat(temps)) * 1.15);
-        return { maxValue: tmax, ticks: Format.rangeTicks(tmax, function (v) { return v.toFixed(0) + "°C"; }), series: [{ values: temps, value: m.batteryTempC, color: tempColor(m.batteryTempC, 60), fill: 0.3, label: Sections.translated(cfg, "Temp"), text: m.batteryTempC.toFixed(0) + "°C" }], legend: [] };
+        return { maxValue: tmax, ticks: Format.rangeTicks(tmax, function (v) { return v.toFixed(0) + "°C"; }), series: [{ values: temps, value: m.batteryTempC, color: tempColor(m.batteryTempC, 60), fill: 0.3, label: Sections.translated(cfg, "Temp"), text: m.batteryTempC.toFixed(0) + "°C", tooltipValues: tooltipValues(temps, function (v) { return v.toFixed(0) + "°C"; }) }], legend: [] };
     }
     var flowH = m.batteryPresent ? m.batteryPowerHistory || [] : [];
     var loadH = m.hasPowerSensors ? m.powerLoadHistory || [] : [];
     var max = Math.max(10, Math.max.apply(null, [0].concat(flowH, loadH))) * 1.15;
     var series = [], legend = [];
     if (loadH.length && !hidden(m, "powerLoad")) {
-        series.push({ values: loadH, value: m.powerLoadW, color: loadTint, alpha: dim(m, "powerLoad"), fill: flowH.length ? 0 : 0.3, label: Sections.translated(cfg, "Load"), text: fmtW(m.powerLoadW) });
+        series.push({ values: loadH, value: m.powerLoadW, color: loadTint, alpha: dim(m, "powerLoad"), fill: flowH.length ? 0 : 0.3, label: Sections.translated(cfg, "Load"), text: fmtW(m.powerLoadW), tooltipValues: tooltipValues(loadH, fmtW) });
     }
     if (flowH.length && !hidden(m, "powerFlow"))
-        series.push({ values: flowH, value: Math.abs(m.batteryPowerW), color: flow, alpha: dim(m, "powerFlow"), fill: 0.3, label: Sections.translated(cfg, "Battery"), text: fmtW(Math.abs(m.batteryPowerW)) });
+        series.push({ values: flowH, value: Math.abs(m.batteryPowerW), color: flow, alpha: dim(m, "powerFlow"), fill: 0.3, label: Sections.translated(cfg, "Battery"), text: fmtW(Math.abs(m.batteryPowerW)), tooltipValues: tooltipValues(flowH, fmtW) });
     if (loadH.length)
         legend.push({ key: "powerLoad", label: Sections.translated(cfg, "Load"), value: fmtW(m.powerLoadW), color: loadTint });
     if (flowH.length)

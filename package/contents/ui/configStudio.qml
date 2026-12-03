@@ -73,6 +73,8 @@ Kirigami.Page {
     property int cfg_pingTimeoutDefault
     property int cfg_historySize
     property int cfg_historySizeDefault
+    property int cfg_chartHistoryRangeSeconds
+    property int cfg_chartHistoryRangeSecondsDefault
     property int cfg_updateInterval
     property int cfg_updateIntervalDefault
     property int cfg_latencyThreshold

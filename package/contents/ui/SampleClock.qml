@@ -5,6 +5,7 @@ QtObject {
     property real interval: sampleInterval
     property real phaseStart: 0
     property real lastSampleTime: 0
+    property real firstSampleTime: 0
     property int generation: 0
     property bool smooth: true
     property real minInterval: 200
@@ -32,6 +33,8 @@ QtObject {
             now = Date.now();
         if (!isFinite(now))
             return;
+        if (generation === 0)
+            firstSampleTime = now;
         const carry = generation > 0 && smooth ? drawnPhase(now) - 1 : 0;
         const gap = now - lastSampleTime;
         if (generation > 0 && gap >= minInterval && gap <= maxInterval) {

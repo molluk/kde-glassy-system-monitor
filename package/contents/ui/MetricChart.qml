@@ -45,8 +45,19 @@ Diagram {
     visible: style !== "text"
     renderer: cfg.chartRenderer === "canvas" ? "canvas" : "gpu"
     historySize: Math.max(10, cfg.historySize || 60)
-    sampleSerial: clock ? clock.generation : 0
-    livePhase: clock && scrolling && smoothScroll ? monitor.drawPhase(clock) : 0
+    readonly property var historyStore: monitor.chartHistories ? monitor.chartHistories[sectionId] : null
+    readonly property real historyOriginTime: historyStore && historyStore.originTime > 0 ? historyStore.originTime : clock ? clock.firstSampleTime : 0
+    readonly property real historyLatestTime: historyStore && historyStore.raw && historyStore.raw.length ? historyStore.raw[historyStore.raw.length - 1].time : clock ? clock.lastSampleTime : 0
+    historyRangeEnabled: ["cpu", "memory", "network", "disk", "gpu"].indexOf(sectionId) !== -1 && !!historyStore && ((historyStore.raw || []).length >= 3 || (historyStore.archive || []).length > 0)
+    historyRangeSeconds: Math.max(60, Number(cfg.chartHistoryRangeSeconds) || 60)
+    readonly property real historyPointIntervalMs: historyRangeSeconds * 1000 / Math.max(10, historySize)
+    sampleIntervalMs: clock ? clock.sampleInterval : 1000
+    lastSampleTime: historyLatestTime
+    sampleSerial: historyRangeEnabled && historyLatestTime > 0 ? Math.floor(Math.max(0, historyLatestTime - historyOriginTime) / historyPointIntervalMs) : clock ? clock.generation : 0
+    livePhase: clock && scrolling && smoothScroll ? historyRangeEnabled && historyOriginTime > 0
+        ? Math.max(0, Math.min(1, (Date.now() + monitor.scrollTick * 0 - (historyOriginTime + Math.floor(Math.max(0, historyLatestTime - historyOriginTime) / historyPointIntervalMs) * historyPointIntervalMs)) / Math.max(200, clock.sampleInterval)))
+        : monitor.drawPhase(clock) : 0
+    onHistoryRangeSelected: function(seconds) { metric.monitor.writeConfig("chartHistoryRangeSeconds", seconds); }
     smoothScroll: !!cfg.smoothScroll
     smoothLines: cfg.smoothLines !== false
     lineWidth: cfg.lineWidth || 2.2

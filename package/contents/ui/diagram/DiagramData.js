@@ -33,6 +33,10 @@ function yOf(value, maxValue, height) {
 function normalize(entry, defaults) {
     return {
         values: entry.values || [],
+        times: entry.times || null,
+        tooltipValues: entry.tooltipValues || null,
+        minimums: entry.minimums || null,
+        maximums: entry.maximums || null,
         value: entry.value,
         color: entry.color || "#ffffff",
         alpha: entry.alpha === undefined ? 1 : entry.alpha,

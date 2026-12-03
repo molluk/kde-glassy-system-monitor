@@ -34,6 +34,14 @@ TestCase {
         close(clock.phase(10000), 0, "First sample phase");
     }
 
+    function test_firstSampleTimeRemainsStable() {
+        clock.sample(10000);
+        compare(clock.firstSampleTime, 10000);
+        clock.sample(10500);
+        compare(clock.firstSampleTime, 10000);
+        compare(clock.lastSampleTime, 10500);
+    }
+
     function test_500msStreamUsesActualArrivalTimes() {
         clock.sample(10000);
         for (let sample = 1; sample <= 20; ++sample) {

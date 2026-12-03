@@ -13,6 +13,9 @@ shell's Qt fails to load), on the software backend and offscreen.
 - `tst_CanvasChart.qml` — the canvas renderer's frame cache: cached scrolling,
   paint coalescing, chart edges, axis clipping, bloom layers, visibility,
   resizing, gauges and the smooth-scroll switch.
+- `tst_DiagramInteraction.qml` — crosshair hover, historical tooltip values, and the chart-range dropdown.
+- `tst_ChartHistoryModels.qml` — GPU load, core temperature and VRAM temperature share one resampled timeline across selected ranges.
+- `tst_HistoryStore.qml` — raw high-resolution retention, minute-bucket compaction, 24-hour selection, and missing-sample gaps.
 - `tst_MonitorView.qml` — sections in the chosen order and grid, spanning
   rows, size classes, the numbers-only style, and the sizing guarantee: at the
   card's minimum height every section still gets its own minimum. Also the

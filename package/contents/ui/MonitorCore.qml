@@ -6,6 +6,7 @@ import "Probes.js" as Probes
 import "SensorConfig.js" as Sensors
 import "GpuTelemetry.js" as GpuTelemetry
 import "SectionModels.js" as SectionModels
+import "HistoryStore.js" as HistoryStore
 
 // Everything Glassy measures, with no UI and no desktop dependency. Hosts
 // supply the configuration (Plasma's KConfig map, or a plain object on
@@ -80,6 +81,7 @@ Item {
         gpuTemperatureHistories = ({});
         gpuChartTemperatureHistory = [];
         gpuChartVramTemperatureHistory = [];
+        chartHistories = ({ cpu: HistoryStore.empty(), memory: HistoryStore.empty(), network: HistoryStore.empty(), disk: HistoryStore.empty(), gpu: HistoryStore.empty() });
         _gpuHwmonAt = 0;
         _gpuTelemetryAt = 0;
         _gpuNotificationState = ({});
@@ -270,6 +272,28 @@ Item {
         return start > 0 && (Date.now() - start) / intervalMs < 1 + 4 * core._phaseTau(intervalMs);
     }
 
+    function _historyPhaseActive(key, clock) {
+        const store = chartHistories[key];
+        if (!store)
+            return false;
+        const raw = store.raw || [];
+        const archive = store.archive || [];
+        const latest = raw.length ? raw[raw.length - 1].time : archive.length ? archive[archive.length - 1].time + 60000 : 0;
+        const origin = store.originTime || latest;
+        if (latest <= 0 || origin <= 0)
+            return false;
+        const pointInterval = Math.max(1, Math.max(60, Number(cfg.chartHistoryRangeSeconds) || 60) * 1000 / Math.max(10, Number(cfg.historySize) || 60));
+        const bucketStart = origin + Math.floor(Math.max(0, latest - origin) / pointInterval) * pointInterval;
+        return Date.now() - bucketStart < Math.max(200, clock.sampleInterval);
+    }
+
+    function _sectionPhaseActive(key, clock, fallbackStart, fallbackInterval) {
+        const store = chartHistories[key];
+        if (store && ((store.raw || []).length >= 3 || (store.archive || []).length > 0))
+            return core._historyPhaseActive(key, clock);
+        return core._phaseActive(fallbackStart, fallbackInterval);
+    }
+
     // Latency band of a single sample: 0 = normal, 1 = warning, 2 = critical.
     // The graph is split into runs of equal band so one spike only recolours
     // itself instead of the whole line. With threshold colouring off every
@@ -411,17 +435,17 @@ Item {
             return false;
         if (core.showPingSection && core._phaseActive(core._pingPhaseStart, core._pingInterval))
             return true;
-        if (core.showNetworkSpeed && core._phaseActive(core._netPhaseStart, core._netInterval))
+        if (core.showNetworkSpeed && core._sectionPhaseActive("network", netClock, core._netPhaseStart, core._netInterval))
             return true;
-        if (core.showCpuSection && core._phaseActive(core._cpuPhaseStart, core._cpuInterval))
+        if (core.showCpuSection && core._sectionPhaseActive("cpu", cpuClock, core._cpuPhaseStart, core._cpuInterval))
             return true;
-        if (core.showMemorySection && core._phaseActive(core._memPhaseStart, core._memInterval))
+        if (core.showMemorySection && core._sectionPhaseActive("memory", memClock, core._memPhaseStart, core._memInterval))
             return true;
-        if (core.showDiskSection && core._phaseActive(core._dskPhaseStart, core._dskInterval))
+        if (core.showDiskSection && core._sectionPhaseActive("disk", diskClock, core._dskPhaseStart, core._dskInterval))
             return true;
         if (core.showCustomSection && core._phaseActive(core._custPhaseStart, core._custInterval))
             return true;
-        if (core.showGpuSection && core._phaseActive(core._gpuPhaseStart, core._gpuInterval))
+        if (core.showGpuSection && core._sectionPhaseActive("gpu", gpuClock, core._gpuPhaseStart, core._gpuInterval))
             return true;
         if (core.showLoad && core._phaseActive(core._loadPhaseStart, core._loadInterval))
             return true;
@@ -640,6 +664,7 @@ Item {
         diskWriteSpeed = Math.max(0, writeBytesPerSec);
         diskReadHistory = appendHistory(diskReadHistory, diskReadSpeed);
         diskWriteHistory = appendHistory(diskWriteHistory, diskWriteSpeed);
+        recordChartSample("disk", [diskReadSpeed, diskWriteSpeed]);
         diskClock.sample();
         _ensureScrollTicker();
     }
@@ -791,6 +816,13 @@ Item {
     readonly property string resolvedIface: {
         const want = (cfg.networkInterface || "auto").trim();
         return (want === "" || want === "auto") ? autoIface : want;
+    }
+    // Never splice two interfaces into one time series.
+    onActiveIfaceChanged: {
+        dlHistory = [];
+        ulHistory = [];
+        lastNetBytes = null;
+        chartHistories = Object.assign({}, chartHistories, { network: HistoryStore.empty() });
     }
     property real sessionDlBytes: 0
     property real sessionUlBytes: 0
@@ -999,6 +1031,7 @@ Item {
         }
         dlHistory = appendHistory(dlHistory, downloadSpeed);
         ulHistory = appendHistory(ulHistory, uploadSpeed);
+        recordChartSample("network", [downloadSpeed, uploadSpeed]);
     }
 
     function parseNetStats(text) {
@@ -1077,6 +1110,9 @@ Item {
     // ── CPU state ─────────────────────────────────────────────────────────────
     property real cpuPercent: 0
     property var cpuHistory: []
+    // Time-aware histories back the selectable 1m–24h chart windows.
+    // Raw samples are kept for 30m; older data is compacted into minute buckets.
+    property var chartHistories: ({ cpu: HistoryStore.empty(), memory: HistoryStore.empty(), network: HistoryStore.empty(), disk: HistoryStore.empty(), gpu: HistoryStore.empty() })
     property var corePercents: []
     property var coreHistories: []
     property var lastCpuStats: null
@@ -1093,6 +1129,12 @@ Item {
         if (next.length > maxH + 1)
             next.splice(0, next.length - (maxH + 1));
         return next;
+    }
+
+    function recordChartSample(key, values, timestamp) {
+        const next = Object.assign({}, chartHistories);
+        next[key] = HistoryStore.append(next[key] || HistoryStore.empty(), values, timestamp);
+        chartHistories = next;
     }
 
     // ── sample sinks ──────────────────────────────────────────────────────────
@@ -1116,6 +1158,7 @@ Item {
         for (let i = 0; i < n; i++)
             ch[i] = appendHistory(ch[i], corePercents[i]);
         coreHistories = ch;
+        recordChartSample("cpu", [cpuPercent].concat(corePercents));
     }
 
     function parseCpuStats(text) {
@@ -1193,6 +1236,7 @@ Item {
         }
         memHistory = appendHistory(memHistory, memPercent);
         swapHistory = appendHistory(swapHistory, swapPercent);
+        recordChartSample("memory", [memPercent, hasSwap ? swapPercent : null]);
     }
 
     function parseMemStats(text) {
@@ -1225,6 +1269,13 @@ Item {
     readonly property string resolvedDisk: {
         const want = (cfg.diskDevice || "auto").trim();
         return (want === "" || want === "auto") ? autoDisk : want;
+    }
+    // A device switch starts a new disk history and a fresh counter baseline.
+    onResolvedDiskChanged: {
+        diskReadHistory = [];
+        diskWriteHistory = [];
+        _lastDiskStats = null;
+        chartHistories = Object.assign({}, chartHistories, { disk: HistoryStore.empty() });
     }
     readonly property color diskRdColor: Qt.color(cfg.diskRdColor || "#22ddff")
     readonly property color diskWrColor: Qt.color(cfg.diskWrColor || "#ffaa22")
@@ -1455,6 +1506,7 @@ Item {
         core.gpuChartVramTemperatureHistory = [];
         core._gpuHwmonAt = 0;
         core.gpuHistory = [];
+        core.chartHistories = Object.assign({}, core.chartHistories, { gpu: HistoryStore.empty() });
         core.gpuFreqMhz = 0;
         if (!cfg.gpuShowAllCards) {
             core.gpuTelemetryRows = [];
@@ -1731,6 +1783,7 @@ Item {
         if (gpuChartVramWanted)
             gpuChartVramTemperatureHistory = SectionModels.appendThermalSample(gpuChartVramTemperatureHistory, gpuHistory.length, vram, Math.max(10, cfg.historySize || 60));
         gpuHistory = appendHistory(gpuHistory, gpuPercent);
+        recordChartSample("gpu", [gpuPercent, temp >= 0 ? temp : null, vram >= 0 ? vram : null], now);
     }
 
     function parseGpuData(src, text) {

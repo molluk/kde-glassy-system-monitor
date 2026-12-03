@@ -110,6 +110,10 @@
         <entry name="historySize" type="Int">
             <default>60</default>
         </entry>
+        <!-- Shared visible history range for CPU, memory, network, disk and GPU charts, in seconds. -->
+        <entry name="chartHistoryRangeSeconds" type="Int">
+            <default>60</default>
+        </entry>
 
         <!-- Base polling interval in MILLISECONDS. CPU/Network/Disk poll at this
              rate; Memory/GPU at 2×; Network info at 8×; Hardware Sensors at 3×;
