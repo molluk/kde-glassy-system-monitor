@@ -15,7 +15,7 @@ Item {
     required property var cfg
     property var journalController: null
     readonly property bool journalButtonShown: !!cfg.showJournalButton && journalController !== null
-    readonly property bool versionShown: !!cfg.showWidgetVersion
+    readonly property bool versionShown: cfg.showWidgetVersion !== false
     readonly property bool footerShown: journalButtonShown || versionShown
     readonly property real footerContentHeight: Math.max(
         journalButtonShown ? Math.max(25, Math.round(26 * monitor.textScale)) : 0,

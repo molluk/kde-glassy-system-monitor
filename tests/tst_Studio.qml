@@ -74,6 +74,7 @@ Item {
             verify(journal.rows.some(r => r.k === "showJournalButton"));
             const about = Schema.SECTIONS.find(s => s.tab === "about");
             verify(about && about.rows.some(r => r.k === "showWidgetVersion"));
+            compare(root.defaults.showWidgetVersion, true, "the version is visible by default and remains user-configurable");
         }
 
         function test_systemFieldPickerIncludesBuiltinsWithoutFetch() {

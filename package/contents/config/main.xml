@@ -9,7 +9,7 @@
             <default>false</default>
         </entry>
         <entry name="showWidgetVersion" type="Bool">
-            <default>false</default>
+            <default>true</default>
         </entry>
         <entry name="gpuShowPstate" type="Bool">
             <default>false</default>

@@ -51,13 +51,16 @@ install: ## install test copy to local Plasma session
 
 shaders: ## rebuild the fragment shaders (needs qsb from qt6-shadertools or the dev shell)
 	@set -e; \
-	if command -v qsb >/dev/null 2>&1; then QSB=qsb; \
-	elif command -v nix >/dev/null 2>&1 && [ -f flake.nix ]; then QSB="nix develop --command qsb"; \
-	else echo "qsb not found: install qt6-shadertools or use the Nix dev shell" >&2; exit 1; fi; \
-	for f in package/contents/shaders/*.frag; do \
-	  $QSB --glsl "100es,120,150" --hlsl 50 --msl 12 -o $f.qsb $f; \
-	done
-
+	QT6_BIN=""; \
+	if command -v qtpaths6 >/dev/null 2>&1; then QT6_BIN=$$(qtpaths6 --query QT_INSTALL_BINS 2>/dev/null || true); fi; \
+	QSB="$$(command -v qsb 2>/dev/null || true)"; \
+	if [ -z "$$QSB" ] && [ -n "$$QT6_BIN" ] && [ -x "$$QT6_BIN/qsb" ]; then QSB="$$QT6_BIN/qsb"; fi; \
+	if [ -z "$$QSB" ] && [ -x /usr/lib/qt6/bin/qsb ]; then QSB=/usr/lib/qt6/bin/qsb; fi; \
+	if [ -n "$$QSB" ]; then \
+	  for f in package/contents/shaders/*.frag; do "$$QSB" --glsl "100es,120,150" --hlsl 50 --msl 12 -o "$$f.qsb" "$$f"; done; \
+	elif command -v nix >/dev/null 2>&1 && [ -f flake.nix ]; then \
+	  for f in package/contents/shaders/*.frag; do nix develop --command qsb --glsl "100es,120,150" --hlsl 50 --msl 12 -o "$$f.qsb" "$$f"; done; \
+	else echo "qsb not found: install qt6-shadertools (Arch: /usr/lib/qt6/bin/qsb) or use the Nix dev shell" >&2; exit 1; fi
 parity: ## GPU shader vs Canvas, every chart style, live (opens a window; SAVE=file.png to screenshot)
 	@if command -v qml >/dev/null 2>&1; then \
 	  tools/qml.sh tools/parity.qml $(if $(SAVE),-- --save "$(abspath $(SAVE))"); \
@@ -103,12 +106,12 @@ test: ## run the full test suite
 	@python3 tools/config_keys.py --check
 	@python3 tools/sync_version.py --check
 	@python3 tools/check_command_sources.py
-	@if command -v qmltestrunner >/dev/null 2>&1; then \
+	@QT6_BIN="$$(qtpaths6 --query QT_INSTALL_BINS 2>/dev/null || true)"; \
+	if { [ -n "$$QT6_BIN" ] && [ -x "$$QT6_BIN/qmltestrunner" ]; } || [ -x /usr/lib/qt6/bin/qmltestrunner ]; then \
 	  QT_TOOL=qmltestrunner QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QML_XHR_ALLOW_FILE_READ=1 tools/qml.sh -input tests; \
-	else \
+	elif command -v nix >/dev/null 2>&1 && [ -f flake.nix ]; then \
 	  nix develop --command env QT_TOOL=qmltestrunner QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QML_XHR_ALLOW_FILE_READ=1 tools/qml.sh -input tests; \
-	fi
-
+	else echo "Qt 6 qmltestrunner not found; install qt6-declarative or use the Nix dev shell" >&2; exit 1; fi
 pack: ## build .plasmoid archive
 	@$(MAKE) shaders
 	@python3 tools/sync_version.py
