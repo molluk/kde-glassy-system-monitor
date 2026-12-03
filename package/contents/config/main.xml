@@ -49,6 +49,9 @@
         <entry name="activeSection" type="Int">
             <default>2</default>
         </entry>
+        <entry name="showCpuCoreUsage" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="showCpuCores" type="Bool">
             <default>false</default>
         </entry>
@@ -542,6 +545,12 @@
         </entry>
         <entry name="gpuColor" type="String">
             <default>#ff6e40</default>
+        </entry>
+        <entry name="gpuShowTemperature" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="gpuShowFans" type="Bool">
+            <default>true</default>
         </entry>
         <entry name="gpuShowEngines" type="Bool">
             <default>true</default>

@@ -16,7 +16,8 @@ ColumnLayout {
     // Shared with the website studio; see SectionModels.js.
     readonly property var model: SectionModels.gpu(monitor, cfg)
     readonly property bool enginesShown: !!cfg.gpuShowEngines && (monitor.gpuComputePercent >= 0 || monitor.gpuDecPercent >= 0 || monitor.gpuEncPercent >= 0 || monitor.gpuVramUsed >= 0)
-    readonly property real preferredHeight: header.implicitHeight + chart.wantedHeight + (enginesShown ? engines.implicitHeight : 0) + (sensorReadings.visible ? sensorReadings.implicitHeight + 4 : 0) + 12
+    readonly property bool thermalsShown: !!cfg.gpuShowTemperature || !!cfg.gpuShowFans
+    readonly property real preferredHeight: header.implicitHeight + chart.wantedHeight + (enginesShown ? engines.implicitHeight : 0) + (thermalsShown ? thermalRows.implicitHeight + 4 : 0) + (sensorReadings.visible ? sensorReadings.implicitHeight + 4 : 0) + 12
     readonly property real minimumHeight: preferredHeight - chart.slack
     readonly property color dimText: Qt.rgba(ink.r, ink.g, ink.b, 0.55)
     readonly property var vendor: ({
@@ -169,6 +170,51 @@ ColumnLayout {
                         font.pixelSize: Math.round(10 * section.monitor.textScale)
                         font.bold: parent.busy
                     }
+                }
+            }
+        }
+    }
+    ColumnLayout {
+        id: thermalRows
+        Layout.fillWidth: true
+        Layout.leftMargin: chart.plotLeft
+        visible: section.thermalsShown
+        spacing: 3
+        Repeater {
+            model: {
+                const rows = [];
+                const m = section.monitor;
+                if (section.cfg.gpuShowTemperature)
+                    rows.push(["Temperature", m.gpuTemperature >= 0 ? m.gpuTemperature.toFixed(0) + "°C" : "—", m.gpuTemperature >= 85 ? "#ff6666" : m.gpuTemperature >= 70 ? "#ffaa22" : section.ink]);
+                if (section.cfg.gpuShowFans) {
+                    const fans = m.gpuFanRpms || [];
+                    if (m.gpuFanPercent >= 0)
+                        rows.push(["Fan speed", m.gpuFanPercent.toFixed(0) + "%", section.ink]);
+                    else if (fans.length)
+                        for (const fan of fans)
+                            rows.push(["Fan " + fan.label, fan.rpm + " RPM", section.ink]);
+                    else
+                        rows.push(["Fan speed", "—", section.ink]);
+                }
+                return rows;
+            }
+            RowLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                Text {
+                    Layout.fillWidth: true
+                    font.family: section.monitor.fontFamily
+                    font.pixelSize: Math.round(10 * section.monitor.textScale)
+                    text: parent.modelData[0]
+                    color: section.dimText
+                    elide: Text.ElideRight
+                }
+                Text {
+                    font.family: section.monitor.fontFamily
+                    font.pixelSize: Math.round(10 * section.monitor.textScale)
+                    font.bold: true
+                    text: parent.modelData[1]
+                    color: section.numbers || parent.modelData[2]
                 }
             }
         }

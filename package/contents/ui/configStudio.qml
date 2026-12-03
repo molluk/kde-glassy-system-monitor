@@ -35,6 +35,8 @@ Kirigami.Page {
     property string cfg_chartRendererDefault
     property int cfg_activeSection
     property int cfg_activeSectionDefault
+    property bool cfg_showCpuCoreUsage
+    property bool cfg_showCpuCoreUsageDefault
     property bool cfg_showCpuCores
     property bool cfg_showCpuCoresDefault
     property string cfg_targets
@@ -305,6 +307,10 @@ Kirigami.Page {
     property string cfg_gpuTitleDefault
     property string cfg_gpuColor
     property string cfg_gpuColorDefault
+    property bool cfg_gpuShowTemperature
+    property bool cfg_gpuShowTemperatureDefault
+    property bool cfg_gpuShowFans
+    property bool cfg_gpuShowFansDefault
     property bool cfg_gpuShowEngines
     property bool cfg_gpuShowEnginesDefault
     property string cfg_gpuDevice

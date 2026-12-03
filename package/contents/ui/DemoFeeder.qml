@@ -38,6 +38,8 @@ QtObject {
         m.gpuVendor = "amd";
         m.gpuPercent = r.gpu;
         m.gpuFreqMhz = Math.round(1200 + r.gpu * 12);
+        m.gpuTemperature = Math.round(35 + r.gpu * 0.45);
+        m.gpuFanRpms = [{ label: "1", rpm: Math.round(r.gpu * 24) }];
         m.gpuVramUsed = 5.2 * 1073741824;
         m.gpuVramTotal = 16 * 1073741824;
         m.gpuComputePercent = r.gpu;

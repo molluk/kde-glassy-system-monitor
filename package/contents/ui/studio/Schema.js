@@ -290,7 +290,8 @@ var SECTIONS = [
     tab("cpu", "CPU", [
         title("cpuTitle", "CPU"),
         color("cpuColor", "Chart colour"),
-        { k: "showCpuCores", type: "switch", label: "Per-core lines", desc: "Every thread as a faint line with a readout grid. Click a core in the widget to hide it." },
+        { k: "showCpuCoreUsage", type: "switch", label: "Per-core usage", desc: "Show the load percentage of every logical CPU, independently of chart lines." },
+        { k: "showCpuCores", type: "switch", label: "Per-core lines", desc: "Every thread as a faint chart line. Click a core in the readout grid to hide its line." },
         { k: "coreColorsStr", type: "text", label: "Core colours", desc: "Comma-separated, reused in order for more cores.", when: function (s) { return s.showCpuCores; } }
     ]),
     tab("memory", "Memory", [
@@ -332,6 +333,8 @@ var SECTIONS = [
     tab("gpu", "GPU", [
         title("gpuTitle", "GPU"),
         { k: "gpuDevice", type: "select", label: "Card", desc: "Automatic prefers a card that reports its load.", opts: "gpus" },
+        { k: "gpuShowTemperature", type: "switch", label: "GPU temperature", desc: "Temperature of the selected GPU when the driver reports it." },
+        { k: "gpuShowFans", type: "switch", label: "GPU fan speed", desc: "NVIDIA fan percentage or hardware fan RPM where available." },
         { k: "gpuShowEngines", type: "switch", label: "VRAM and engines", desc: "Compute, decode and encode shares where the driver reports them." },
         color("gpuColor", "Chart colour")
     ]),

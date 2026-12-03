@@ -14,7 +14,7 @@ ColumnLayout {
     readonly property string numbers: Sections.sectionColor(cfg, sectionId, "value")
     // Shared with the website studio; see SectionModels.js.
     readonly property var model: SectionModels.cpu(monitor, cfg)
-    readonly property bool coresShown: model.cores
+    readonly property bool coresShown: (cfg.showCpuCoreUsage === undefined ? model.cores : !!cfg.showCpuCoreUsage) && monitor.corePercents.length > 0
     readonly property real preferredHeight: header.implicitHeight + chart.wantedHeight + legend.implicitHeight + (coresShown ? coreGrid.implicitHeight : 0) + (sensorReadings.visible ? sensorReadings.implicitHeight + 4 : 0) + 12
     readonly property real minimumHeight: preferredHeight - chart.slack
 
@@ -77,7 +77,7 @@ ColumnLayout {
             Item {
                 id: coreItem
                 required property int index
-                readonly property bool shown: !section.monitor.isCoreDisabled(index)
+                readonly property bool shown: !section.model.cores || !section.monitor.isCoreDisabled(index)
                 readonly property color tint: section.model.coreColors[index % section.model.coreColors.length]
                 Layout.fillWidth: true
                 implicitHeight: Math.round(20 * section.monitor.textScale)
@@ -118,6 +118,7 @@ ColumnLayout {
                 }
                 MouseArea {
                     anchors.fill: parent
+                    enabled: section.model.cores
                     cursorShape: Qt.PointingHandCursor
                     hoverEnabled: true
                     onClicked: section.monitor.toggleCoreDisabled(coreItem.index)

@@ -1570,3 +1570,44 @@ function parseTrace(text) {
     });
     return order.map(function (h) { return hops[h]; });
 }
+
+
+// Optional GPU thermals: missing, unsupported and malformed data stay -1;
+// zero fan speed is a real reading (fan-stop).
+function nvidiaThermals(line) {
+    var fields = String(line || "").split(",");
+    function field(i, max) {
+        var value = String(fields[i] || "").trim();
+        if (!/^\d+(?:\.\d+)?$/.test(value))
+            return -1;
+        var n = Number(value);
+        return n <= max ? n : -1;
+    }
+    return { temperature: field(6, 200), fanPercent: field(7, 100) };
+}
+
+function gpuHwmonCommand(cardPath) {
+    if (!/^\/sys\/class\/drm\/card\d+$/.test(cardPath))
+        return "";
+    return "for h in " + cardPath + "/device/hwmon/hwmon*; do " +
+        "for f in \"$h\"/temp1_input \"$h\"/fan[0-9]*_input; do " +
+        "[ -r \"$f\" ] || continue; v=$(cat \"$f\" 2>/dev/null) || continue; " +
+        "printf '%s|%s\\n' \"${f##*/}\" \"$v\"; done; done";
+}
+
+function parseGpuHwmon(text) {
+    var temperature = -1, fanRpms = [];
+    String(text || "").split("\n").forEach(function (line) {
+        var m = /^(temp1_input|fan\d+_input)\|([0-9]+)$/.exec(line.trim());
+        if (!m)
+            return;
+        var n = Number(m[2]);
+        if (m[1] === "temp1_input") {
+            if (n <= 200000 && temperature < 0)
+                temperature = n / 1000;
+        } else if (n <= 100000) {
+            fanRpms.push({ label: m[1].slice(3, -6), rpm: n });
+        }
+    });
+    return { temperature: temperature, fanRpms: fanRpms };
+}
