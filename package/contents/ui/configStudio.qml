@@ -11,6 +11,8 @@ Kirigami.Page {
     implicitWidth: Kirigami.Units.gridUnit * 60
     implicitHeight: Kirigami.Units.gridUnit * 40
 
+    property bool cfg_showJournalButton
+    property bool cfg_showJournalButtonDefault
     property bool cfg_gpuShowPstate
     property bool cfg_gpuShowPstateDefault
     property bool cfg_gpuShowClockReasons
@@ -532,8 +534,14 @@ Kirigami.Page {
         systemTextColor: "#eff0f1"
     }
 
+    JournalController {
+        id: journal
+        sourceComponent: Component { PlasmaCommandSource {} }
+    }
+
     Studio.Studio {
         id: studio
+        journalController: journal
         anchors.fill: parent
         env: "kde"
         draft: root.draft

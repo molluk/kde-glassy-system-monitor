@@ -1140,7 +1140,26 @@ var RU = {
     "GPU power history colour": "Цвет графика мощности GPU",
     "Session temperature min / avg / max": "Температура мин / сред / макс",
     "Session power min / avg / max": "Мощность мин / сред / макс",
-    "Power history": "История мощности"
+    "Power history": "История мощности",
+    "System journal": "Системный журнал",
+    "System journal collection": "Сбор системного журнала",
+    "Local systemd journal snapshots every ten minutes, retained for thirty minutes. Enable and disable apply immediately for this user, independently of Apply or Cancel.": "Локальные снимки журнала systemd каждые 10 минут, хранение 30 минут. Включение и выключение применяются сразу для текущего пользователя, независимо от кнопок «Применить» и «Отмена».",
+    "Show journal folder button": "Показывать кнопку папки журналов",
+    "Add a button below the widget sections to open the local journal folder. Does not enable collection.": "Добавить кнопку открытия локальной папки журналов под разделами виджета. Не включает сбор.",
+    "Open journal folder": "Открыть папку журналов",
+    "Enable journal collection": "Включить сбор",
+    "Disable journal collection": "Выключить сбор",
+    "Collection enabled": "Сбор включён",
+    "Collection disabled": "Сбор выключен",
+    "Collector inactive — enable again": "Служба не активна — включите снова",
+    "Checking service status…": "Проверка состояния службы…",
+    "Journal service unavailable": "Служба журнала недоступна",
+    "Journal operation failed — retry": "Ошибка операции с журналом — повторите",
+    "Working…": "Выполняется…",
+    "Refresh status": "Обновить состояние",
+    "Files expire after 30 minutes even when collection is disabled.": "Файлы удаляются через 30 минут даже после отключения сбора.",
+    "Legacy collector active": "Сбор включён (старая версия)",
+    "Local machine only": "Только локальный компьютер"
 };
 function translated(cfg, text) {
     if (cfg && cfg.interfaceLanguage === "ru" && Object.prototype.hasOwnProperty.call(RU, text))

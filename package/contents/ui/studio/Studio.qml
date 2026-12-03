@@ -18,6 +18,7 @@ Rectangle {
     // A MonitorCore reading this machine with the draft settings; drives the
     // preview and the device lists. Null shows no preview.
     property var liveMonitor: null
+    property var journalController: null
     readonly property var sensorMonitor: liveMonitor || pane.monitor
     // Output names, for Hyprland placement.
     property var screenNames: []

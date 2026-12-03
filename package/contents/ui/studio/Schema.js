@@ -446,6 +446,11 @@ var SECTIONS = [
         { k: "targetFps", type: "range", label: "Frame rate cap", desc: "Lower saves power; 24–30 already glides.", min: 15, max: 144, step: 1, fmt: "hz", when: function (s) { return s.smoothScroll; } }
     ]),
 
+    tab("performance", "System journal", [
+        { id: "journalControls", type: "journalControls", full: true, label: "System journal collection", desc: "Local systemd journal snapshots every ten minutes, retained for thirty minutes. Enable and disable apply immediately for this user, independently of Apply or Cancel." },
+        { k: "showJournalButton", type: "switch", label: "Show journal folder button", desc: "Add a button below the widget sections to open the local journal folder. Does not enable collection." }
+    ], function(s, env) { return env === "kde"; }),
+
     tab("about", "About the project", [{ id: "projectInfo", type: "projectInfo", full: true, label: "", desc: "Muddyblack GitHub KDE Store downloads stars support project version license" }])
 ];
 

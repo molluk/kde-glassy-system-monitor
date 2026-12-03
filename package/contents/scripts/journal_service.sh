@@ -20,11 +20,12 @@ prepare() {
     systemctl --user daemon-reload
 }
 stop_existing() {
-    state=$(systemctl --user show "$timer" -p LoadState --value)
+    systemctl --user show-environment >/dev/null
+    state=$(systemctl --user show "$timer" -p LoadState --value || true)
     if [ "$state" = loaded ]; then
         systemctl --user stop "$timer"
     fi
-    state=$(systemctl --user show "$service" -p LoadState --value)
+    state=$(systemctl --user show "$service" -p LoadState --value || true)
     if [ "$state" = loaded ]; then
         systemctl --user stop "$service"
     fi
@@ -57,6 +58,14 @@ if [ "$#" -ne 1 ]; then
     echo "Usage: journal_service.sh install|enable|disable|status|status-ui|directory|uninstall" >&2
     exit 2
 fi
+case "$1" in
+    install|enable|disable|uninstall)
+        : "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is required for local service control}"
+        umask 077
+        exec 9>"$XDG_RUNTIME_DIR/glassy-journal-control.lock"
+        flock -n 9 || { echo "Another journal operation is running" >&2; exit 1; }
+        ;;
+esac
 case "$1" in
     install|enable)
         stop_existing

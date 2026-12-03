@@ -12,6 +12,9 @@ Item {
 
     required property var monitor
     required property var cfg
+    property var journalController: null
+    readonly property bool journalButtonShown: !!cfg.showJournalButton && journalController !== null
+    readonly property real journalFooterHeight: journalButtonShown ? Math.max(25, Math.round(26 * monitor.textScale)) + gap : 0
     // Wallpaper item that glass materials blur; hosts without one leave it null.
     property Item backdrop: null
 
@@ -96,9 +99,9 @@ Item {
         const used = rows.filter(h => h !== undefined);
         return Math.ceil(margin * 2 + used.reduce((a, b) => a + b, 0) + Math.max(0, used.length - 1) * gap);
     }
-    readonly property real preferredHeight: Math.max(80, manual ? manualExtent(false) : stackedHeight("wanted"))
+    readonly property real preferredHeight: Math.max(80, manual ? manualExtent(false) : stackedHeight("wanted")) + journalFooterHeight
     // Below this something would be cut off; hosts must not go smaller.
-    readonly property real minimumHeight: Math.max(80, manual ? manualExtent(false) : stackedHeight("least"))
+    readonly property real minimumHeight: Math.max(80, manual ? manualExtent(false) : stackedHeight("least")) + journalFooterHeight
     readonly property real minimumWidth: manual ? manualExtent(true) : columns * 180
     // Wider when a section has more to show side by side.
     readonly property real preferredWidth: manual ? manualExtent(true) : columns > 1 ? columns * 290 : sectionIds.length === 1 && sectionIds[0] === "memory" ? 240 : 320
@@ -324,11 +327,13 @@ Item {
         id: manualCanvas
         anchors.fill: parent
         anchors.margins: view.margin
+        anchors.bottomMargin: view.margin + view.journalFooterHeight
     }
     GridLayout {
         id: grid
         anchors.fill: parent
         anchors.margins: view.margin
+        anchors.bottomMargin: view.margin + view.journalFooterHeight
         columns: view.columns
         rowSpacing: view.gap
         columnSpacing: view.gap * 1.6
@@ -543,6 +548,40 @@ Item {
         }
     }
 
+    Rectangle {
+        id: journalFooter
+        objectName: "journalFolderButton"
+        visible: view.journalButtonShown
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: view.margin
+        height: Math.max(25, Math.round(26 * view.monitor.textScale))
+        radius: 6
+        color: Qt.alpha(view.monitor.textColor, journalMouse.containsMouse ? 0.16 : 0.08)
+        border.color: Qt.alpha(view.monitor.textColor, 0.16)
+        border.width: 1
+        Text {
+            anchors.centerIn: parent
+            width: parent.width - 12
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: "▣  " + view.localized(view.journalController && view.journalController.busy ? "Working…" : view.journalController && view.journalController.actionError ? "Journal operation failed — retry" : "Open journal folder")
+            color: view.monitor.textColor
+            font.family: view.monitor.fontFamily
+            font.pixelSize: Math.round(11 * view.monitor.textScale)
+            font.bold: true
+        }
+        MouseArea {
+            id: journalMouse
+            anchors.fill: parent
+            enabled: view.journalButtonShown && !view.arranging && !view.journalController.busy
+            hoverEnabled: enabled
+            cursorShape: Qt.PointingHandCursor
+            onClicked: view.journalController.request("directory")
+        }
+    }
+
     // Arranging an automatic layout: one click switches it to Manual.
     Rectangle {
         objectName: "arrangeFreely"
@@ -578,6 +617,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 6
+        anchors.bottomMargin: 6 + view.journalFooterHeight
         width: doneText.implicitWidth + 22
         height: 26
         radius: 13
@@ -606,6 +646,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: view.margin
+        anchors.bottomMargin: view.margin + view.journalFooterHeight
         height: remoteText.implicitHeight + 10
         radius: 6
         color: Qt.rgba(0.6, 0.1, 0.1, 0.85)

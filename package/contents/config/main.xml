@@ -5,6 +5,9 @@
       http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
     <kcfgfile name=""/>
     <group name="General">
+        <entry name="showJournalButton" type="Bool">
+            <default>false</default>
+        </entry>
         <entry name="gpuShowPstate" type="Bool">
             <default>false</default>
         </entry>

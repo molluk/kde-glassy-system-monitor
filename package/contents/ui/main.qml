@@ -13,6 +13,10 @@ PlasmoidItem {
 
     readonly property bool isInPanel: plasmoid.configuration.panelMode || [PlasmaCore.Types.TopEdge, PlasmaCore.Types.BottomEdge, PlasmaCore.Types.LeftEdge, PlasmaCore.Types.RightEdge].indexOf(Plasmoid.location) !== -1
     property bool fullShown: false
+    JournalController {
+        id: journal
+        sourceComponent: Component { PlasmaCommandSource {} }
+    }
     // The hover card lives in Plasma's tooltip window while it is open.
     readonly property bool hoverShown: !!hoverCard.Window.window && hoverCard.Window.window.visible
 
@@ -23,6 +27,7 @@ PlasmoidItem {
     property Item hoverCard: MonitorView {
         monitor: core
         cfg: plasmoid.configuration
+        journalController: journal
         width: preferredWidth
         height: preferredHeight
         implicitWidth: preferredWidth
@@ -43,6 +48,12 @@ PlasmoidItem {
             icon.name: "transform-move"
             visible: !root.isInPanel
             onTriggered: root.arranging = !root.arranging
+        },
+        PlasmaCore.Action {
+            text: Sections.translated(plasmoid.configuration, "Open journal folder")
+            icon.name: "folder-open"
+            enabled: !journal.busy
+            onTriggered: journal.request("directory")
         }
     ]
     // Plasma's own blur behind glass, when asked for; otherwise no frame.
@@ -92,6 +103,7 @@ PlasmoidItem {
         id: view
         monitor: core
         cfg: plasmoid.configuration
+        journalController: journal
         backdrop: root.desktopWallpaper
         arranging: root.arranging && !root.isInPanel
         offerDone: true

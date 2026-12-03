@@ -94,6 +94,7 @@ Item {
                     looks: looksComponent,
                     ifaces: ifacesComponent,
                     projectInfo: projectInfoComponent,
+                    journalControls: journalControlsComponent,
                     fetchFields: fetchFieldsComponent,
                     sectionColors: sectionColorsComponent
                 })[row.rowData.type] ?? null
@@ -109,6 +110,13 @@ Item {
     Component {
         id: fetchFieldsComponent
         FetchFieldPicker {
+            studio: row.studio
+        }
+    }
+
+    Component {
+        id: journalControlsComponent
+        JournalControls {
             studio: row.studio
         }
     }
