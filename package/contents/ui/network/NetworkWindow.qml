@@ -1,3 +1,4 @@
+import "../Sections.js" as Sections
 import QtQuick
 import QtQuick.Window
 
@@ -9,11 +10,12 @@ Window {
     id: win
 
     required property var service
+    property string interfaceLanguage: "en"
     property bool themeIcons: true
     property var expandApps: []
     readonly property var savedState: service.state
 
-    title: "Network — Glassy System Monitor"
+    title: Sections.translated({interfaceLanguage: win.interfaceLanguage}, "Network — Glassy System Monitor")
     flags: Qt.Window
     transientParent: null
     minimumWidth: 720
@@ -48,6 +50,7 @@ Window {
         id: content
         anchors.fill: parent
         service: win.service
+        interfaceLanguage: win.interfaceLanguage
         themeIcons: win.themeIcons
         expandApps: win.expandApps
         onCloseRequested: win.close()

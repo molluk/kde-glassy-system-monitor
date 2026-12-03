@@ -1,3 +1,4 @@
+import "../Sections.js" as Sections
 import QtQuick
 
 // Segmented choice: [[value, label], …]; arrow keys move when focused.
@@ -37,7 +38,7 @@ Rectangle {
                 Text {
                     id: optLabel
                     anchors.centerIn: parent
-                    text: opt.modelData[1]
+                    text: Sections.translated(seg.theme, opt.modelData[1])
                     color: opt.on ? seg.theme.segPressedText : seg.theme.muted
                     font.family: seg.theme.fontFamily
                     font.pixelSize: 11

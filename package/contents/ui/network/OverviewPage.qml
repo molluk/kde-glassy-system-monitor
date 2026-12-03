@@ -76,21 +76,21 @@ Flickable {
             note: "all physical links"
         }
         Stat {
-            title: "Connections"
+            title: page.localized("Connections")
             value: String(view.s.active)
-            note: view.s.internet + " to the internet" + (view.s.ended ? " · " + view.s.ended + " ended" : "")
+            note: view.s.internet + " to the internet" + (view.s.ended ? " · " + view.s.ended + page.localized(" ended") : "")
         }
         Stat {
-            title: "Apps online"
+            title: page.localized("Apps online")
             value: String(view.s.apps)
             note: view.net.listening.filter(l => l.exposure === "network").length + " ports open to the network"
         }
 
         NetCard {
             theme: view.theme
-            title: "Traffic"
+            title: page.localized("Traffic")
             fill: true
-            subtitle: "last " + view.net.historySize * view.net.interval / 1000 / 60 + " min"
+            subtitle: page.localized("last ") + view.net.historySize * view.net.interval / 1000 / 60 + page.localized(" min")
             Layout.columnSpan: view.columns
             Layout.fillWidth: true
             Layout.preferredHeight: 230
@@ -107,13 +107,13 @@ Flickable {
                 anchors.right: parent.right
                 spacing: 14
                 Text {
-                    text: "● Download " + Format.speed(view.net.rateIn)
+                    text: page.localized("● Download ") + Format.speed(view.net.rateIn)
                     color: view.theme.rx
                     font.family: view.theme.fontFamily
                     font.pixelSize: 10
                 }
                 Text {
-                    text: "● Upload " + Format.speed(view.net.rateOut)
+                    text: page.localized("● Upload ") + Format.speed(view.net.rateOut)
                     color: view.theme.tx
                     font.family: view.theme.fontFamily
                     font.pixelSize: 10
@@ -180,8 +180,8 @@ Flickable {
 
         NetCard {
             theme: view.theme
-            title: "Top apps"
-            subtitle: "by live traffic"
+            title: page.localized("Top apps")
+            subtitle: page.localized("by live traffic")
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
             TopList {
@@ -199,8 +199,8 @@ Flickable {
         }
         NetCard {
             theme: view.theme
-            title: "Top domains"
-            subtitle: "reverse DNS"
+            title: page.localized("Top domains")
+            subtitle: page.localized("reverse DNS")
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
             TopList {
@@ -218,8 +218,8 @@ Flickable {
         NetCard {
             theme: view.theme
             visible: view.net.geo.country
-            title: "Top countries"
-            subtitle: "local GeoIP"
+            title: page.localized("Top countries")
+            subtitle: page.localized("local GeoIP")
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
             TopList {
@@ -237,8 +237,8 @@ Flickable {
         NetCard {
             theme: view.theme
             visible: !view.net.geo.country && !view.net.demo
-            title: "Countries"
-            subtitle: "local GeoIP"
+            title: page.localized("Countries")
+            subtitle: page.localized("local GeoIP")
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
             ColumnLayout {
@@ -247,14 +247,14 @@ Flickable {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: "Where your connections go, and who owns the servers, from a database on this machine. Nothing is looked up online."
+                    text: page.localized("Where your connections go, and who owns the servers, from a database on this machine. Nothing is looked up online.")
                     color: view.theme.muted
                     font.family: view.theme.fontFamily
                     font.pixelSize: 11
                 }
                 NetButton {
                     theme: view.theme
-                    text: "Set up countries…"
+                    text: page.localized("Set up countries…")
                     onClicked: view.page.openGeoSetup()
                 }
             }

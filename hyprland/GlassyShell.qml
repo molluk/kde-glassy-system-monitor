@@ -1,3 +1,4 @@
+import "../package/contents/ui/Sections.js" as SharedSections
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -202,7 +203,7 @@ ShellRoot {
                 });
             }
             visible: true
-            title: "Network — Glassy System Monitor"
+            title: SharedSections.translated(root.configuration, "Network — Glassy System Monitor")
             // Wayland leaves placement to the compositor; the size comes back.
             implicitWidth: networkService.state.width > 0 ? networkService.state.width : 1180
             implicitHeight: networkService.state.height > 0 ? networkService.state.height : 760
@@ -215,6 +216,7 @@ ShellRoot {
                 id: networkPage
                 anchors.fill: parent
                 service: networkService
+                interfaceLanguage: root.configuration.interfaceLanguage || "en"
                 onCloseRequested: {
                     networkWindow.saveSize();
                     root.networkOpen = false;

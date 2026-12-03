@@ -155,6 +155,7 @@ PlasmoidItem {
         sourceComponent: Network.NetworkWindow {
             visible: true
             service: networkService
+            interfaceLanguage: plasmoid.configuration.interfaceLanguage
             onClosing: Qt.callLater(() => networkWindow.active = false)
         }
     }

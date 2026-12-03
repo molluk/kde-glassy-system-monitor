@@ -1,3 +1,4 @@
+import "../Sections.js" as Sections
 import QtQuick
 
 // A panel in the studio's look: soft gradient, hairline border, title.
@@ -31,7 +32,7 @@ Rectangle {
         x: card.padding
         y: card.padding - 2
         visible: card.title !== ""
-        text: card.title
+        text: Sections.translated(card.theme, card.title)
         color: card.theme.muted
         font.family: card.theme.fontFamily
         font.pixelSize: 11
@@ -44,7 +45,7 @@ Rectangle {
         anchors.rightMargin: card.padding
         anchors.baseline: titleText.baseline
         visible: card.subtitle !== ""
-        text: card.subtitle
+        text: Sections.translated(card.theme, card.subtitle)
         color: card.theme.dim
         font.family: card.theme.fontFamily
         font.pixelSize: 10
