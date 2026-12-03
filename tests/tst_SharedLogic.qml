@@ -199,6 +199,24 @@ TestCase {
         compare(Data.autoMax([[2000]], 1024, 1.5), 3000);
     }
 
+    function test_lookPreviewSerializationIgnoresObjectKeyOrder() {
+        compare(Looks.stableJson({
+            z: 3,
+            nested: {
+                second: true,
+                first: "same"
+            },
+            a: 1
+        }), Looks.stableJson({
+            a: 1,
+            nested: {
+                first: "same",
+                second: true
+            },
+            z: 3
+        }), "equivalent settings must have the same preview signature");
+    }
+
     function test_lookApplyNeverTouchesCommandsOrHosts() {
         const draft = Object.assign({}, defaults, {
             customCmd: "my own command",

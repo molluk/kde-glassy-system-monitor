@@ -79,6 +79,26 @@ var BUILT_IN = [
            bgRadiusTL: 20, bgRadiusTR: 20, bgRadiusBR: 20, bgRadiusBL: 20, cpuColor: "#ff4f81", gpuColor: "#7a5cff", dlColor: "#4aa8ff", ulColor: "#ff9e4a" } }
 ];
 
+// Stable serialization for effective preview settings. QML may expose
+// equivalent JS objects with different property enumeration order after a
+// draft update; that must not rebuild a preset's preview widget.
+function stableValue(value) {
+    if (Array.isArray(value))
+        return value.map(stableValue);
+    if (value && typeof value === "object") {
+        var out = {};
+        Object.keys(value).sort().forEach(function (key) {
+            out[key] = stableValue(value[key]);
+        });
+        return out;
+    }
+    return value;
+}
+
+function stableJson(value) {
+    return JSON.stringify(stableValue(value));
+}
+
 // Settings of `from` that belong to a look (or card style) and differ from
 // `defaults`.
 function extract(from, defaults, card) {

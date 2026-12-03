@@ -105,7 +105,7 @@ Column {
                 required property var modelData
                 // Applying a preset resets appearance edits to the same values.
                 // Only notify the full preview when those values actually change.
-                readonly property string lookJson: JSON.stringify(Looks.apply(gallery.studio.draft, gallery.studio.defaults, modelData.s, gallery.cards))
+                readonly property string lookJson: Looks.stableJson(Looks.apply(gallery.studio.draft, gallery.studio.defaults, modelData.s, gallery.cards))
                 // Keep the same preview object while the effective look is unchanged.
                 // Draft edits that a preset resets must not rebuild its chart inputs.
                 property var look: null
